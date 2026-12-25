@@ -148,7 +148,7 @@ export function LandingHero() {
                 className="btn btn-secondary bg-[#457b9d] hover:bg-[#3a6a89] text-white border border-[#1d3557] shadow-[3px_3px_0px_#1d3557] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#1d3557] w-full sm:w-auto"
                 style={{ padding: '0.75rem 1.5rem' }}
               >
-                See it in Action →
+                See an Example →
               </Link>
             </div>
           </div>

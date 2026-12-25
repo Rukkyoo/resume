@@ -19,15 +19,8 @@ export const ATS_SCORE_THRESHOLDS = {
 
 export const ROUTES = {
   home: '/',
-  pricing: '/pricing',
   features: '/features',
-  contact: '/contact',
   dashboard: '/dashboard',
-  analytics: '/dashboard/analytics',
-  resumes: '/dashboard/resumes',
-  profile: '/dashboard/profile',
-  settings: '/dashboard/settings',
-  billing: '/dashboard/billing',
   signIn: '/sign-in',
   signUp: '/sign-up',
 } as const;

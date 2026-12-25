@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,149 +16,24 @@ import { ROUTES } from '@/lib/constants';
 import { ResumeDetailModal, ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
 import { TailorResumeCard } from '@/components/dashboard/TailorResumeCard';
 
-/* Detailed mock data */
-const INITIAL_MOCK_RESUMES: ResumeDetail[] = [
-  {
-    id: '1',
-    title: 'Frontend Engineer — Google',
-    date: 'Aug 5, 2026',
-    score: 92,
-    fileName: 'Michael_Frontend_Engineer_CV.pdf',
-    resumeContent: `MICHAEL OKAFOR
-Senior Frontend Engineer | London, UK | michael@example.com
+// Calls the resumes API and returns its `data`, or throws with the server's message.
+async function resumesApi<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(`/api/resumes${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json) {
+    throw new Error(json?.error || `Request failed with status ${response.status}`);
+  }
+  return json.data as T;
+}
 
-SUMMARY
-Passionate Frontend Engineer with 5+ years of experience building high-performance web applications using React, Next.js, and TypeScript. Proven track record in optimizing Core Web Vitals and scaling UI component libraries.
-
-EXPERIENCE
-Frontend Developer — TechCorp (2023 - Present)
-- Architected design system using Tailwind CSS and React Server Components, reducing bundle size by 35%.
-- Implemented real-time analytics dashboard servicing 100k+ daily active users.
-- Led migration from Pages Router to Next.js App Router, boosting page load speeds by 40%.
-
-SKILLS
-React, Next.js, TypeScript, Tailwind CSS, GraphQL, Web Vitals, Jest, CI/CD`,
-    jobDescription: `Google is seeking a Senior Frontend Engineer to join the Web Infrastructure team.
-
-Key Responsibilities:
-- Build accessible, resilient, and blazing-fast web interfaces using React, Next.js, and modern CSS.
-- Collaborate with UX designers and backend engineers to define API contracts and design specs.
-- Optimize web application performance, accessibility (a11y), and internationalization (i18n).
-
-Qualifications:
-- 4+ years of professional experience with modern JavaScript/TypeScript frameworks.
-- Deep understanding of Web Vitals, state management, and SSR/SSG patterns.
-- Passion for crafting polished micro-interactions and high-quality UI components.`,
-    aiRecommendations: [
-      {
-        id: 'r1',
-        category: 'Strong Match',
-        text: 'Extremely strong alignment with React, Next.js, and TypeScript requirements.',
-        type: 'strength',
-      },
-      {
-        id: 'r2',
-        category: 'Improvement',
-        text: 'Mention Accessibility (a11y) standards and i18n experience directly in your summary.',
-        type: 'improvement',
-      },
-      {
-        id: 'r3',
-        category: 'Missing Keyword',
-        text: 'Add keywords: "Internationalization (i18n)", "WCAG 2.1", "Micro-frontends".',
-        type: 'keyword',
-      },
-    ],
-  },
-  {
-    id: '2',
-    title: 'Full-Stack Dev — Stripe',
-    date: 'Aug 2, 2026',
-    score: 87,
-    fileName: 'Michael_Fullstack_Dev.pdf',
-    resumeContent: `MICHAEL OKAFOR
-Full-Stack Software Engineer | London, UK
-
-SUMMARY
-Full-Stack Engineer specialized in TypeScript, Node.js, Next.js, and PostgreSQL. Experienced in API design, webhooks integration, and payment infrastructure.
-
-EXPERIENCE
-Software Engineer — PayFlow (2022 - 2024)
-- Integrated payment gateway handling over $2M monthly transactions securely.
-- Built scalable REST and GraphQL APIs backed by Node.js and PostgreSQL.
-
-SKILLS
-TypeScript, Node.js, Express, PostgreSQL, Prisma, Next.js, Docker, AWS`,
-    jobDescription: `Stripe is hiring a Full-Stack Engineer to scale payment APIs and merchant dashboard tools.
-
-Requirements:
-- Deep expertise in TypeScript, Node.js backend services, and PostgreSQL databases.
-- Experience building financial or high-reliability transaction processing systems.
-- Familiarity with Next.js, Webhooks, and Idempotency patterns in REST APIs.`,
-    aiRecommendations: [
-      {
-        id: 'r4',
-        category: 'Strong Match',
-        text: 'Direct experience with payment handling ($2M monthly throughput) is a major highlight.',
-        type: 'strength',
-      },
-      {
-        id: 'r5',
-        category: 'Improvement',
-        text: 'Elaborate on database indexing and transaction idempotency techniques in your bullets.',
-        type: 'improvement',
-      },
-      {
-        id: 'r6',
-        category: 'Missing Keyword',
-        text: 'Add keywords: "Idempotency", "PCI-DSS Compliance", "Distributed Locks".',
-        type: 'keyword',
-      },
-    ],
-  },
-  {
-    id: '3',
-    title: 'React Developer — Vercel',
-    date: 'Jul 28, 2026',
-    score: 78,
-    fileName: 'Michael_React_Developer.pdf',
-    resumeContent: `MICHAEL OKAFOR
-Frontend React Specialist
-
-SUMMARY
-Frontend Developer focused on modern React ecosystems, Framer Motion animations, and web performance optimization.
-
-EXPERIENCE
-Frontend Developer — AgencyX (2021 - 2023)
-- Crafted responsive marketing sites and web apps using React and Tailwind CSS.
-- Engineered sleek UI transitions and dark mode themes across 15+ client projects.`,
-    jobDescription: `Vercel is looking for a React Developer to join the Developer Experience team.
-
-Responsibilities:
-- Craft world-class UI components for Vercel Dashboard and DX tools.
-- Drive adoption of modern React 19 features, Server Components, and Turbopack.`,
-    aiRecommendations: [
-      {
-        id: 'r7',
-        category: 'Strong Match',
-        text: 'Solid Framer Motion and modern styling experience matches Vercel design standards.',
-        type: 'strength',
-      },
-      {
-        id: 'r8',
-        category: 'Improvement',
-        text: 'Quantify your performance gains (e.g., LCP reduction, Lighthouse 100 scores).',
-        type: 'improvement',
-      },
-      {
-        id: 'r9',
-        category: 'Missing Keyword',
-        text: 'Add keywords: "React 19", "Server Actions", "Edge Runtime", "Turbopack".',
-        type: 'keyword',
-      },
-    ],
-  },
-];
+// The API sends ISO dates; show them in the user's own format.
+function withLocalDate(resume: ResumeDetail): ResumeDetail {
+  return { ...resume, date: new Date(resume.date).toLocaleDateString() };
+}
 
 type Tab = 'resumes' | 'tailor';
 
@@ -167,10 +42,35 @@ export default function DashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('resumes');
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [resumes, setResumes] = useState<ResumeDetail[]>(INITIAL_MOCK_RESUMES);
+  const [resumes, setResumes] = useState<ResumeDetail[]>([]);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedResumeId, setSelectedResumeId] = useState<string | null>(null);
 
-  /* redirect unauthenticated users */
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    let cancelled = false;
+    resumesApi<ResumeDetail[]>()
+      .then((saved) => {
+        if (cancelled) return;
+        const savedIds = new Set(saved.map((r) => r.id));
+        // Keep anything created while the list was still loading.
+        setResumes((prev) => [
+          ...prev.filter((r) => !savedIds.has(r.id)),
+          ...saved.map(withLocalDate),
+        ]);
+        setLoadState('ready');
+      })
+      .catch((error) => {
+        console.error('Failed to load resumes:', error);
+        if (!cancelled) setLoadState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, loadAttempt]);
+
+  // redirect unauthenticated users
   if (status === 'unauthenticated') {
     router.replace(ROUTES.signIn);
     return null;
@@ -189,10 +89,29 @@ export default function DashboardPage() {
     await signOut({ callbackUrl: ROUTES.signIn });
   };
 
-  const handleSaveJobDescription = (resumeId: string, updatedJd: string) => {
+  const handleTailorSuccess = async (detail: ResumeDetail) => {
+    const saved = withLocalDate(await resumesApi<ResumeDetail>('', 'POST', detail));
+    setResumes((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+    return saved;
+  };
+
+  const handleSaveJobDescription = async (resumeId: string, updatedJd: string) => {
+    await resumesApi(`/${resumeId}`, 'PATCH', { jobDescription: updatedJd });
     setResumes((prev) =>
       prev.map((r) => (r.id === resumeId ? { ...r, jobDescription: updatedJd } : r))
     );
+  };
+
+  const handleRewrite = async (resumeId: string) => {
+    const updated = withLocalDate(await resumesApi<ResumeDetail>(`/${resumeId}/rewrite`, 'POST'));
+    setResumes((prev) => prev.map((r) => (r.id === resumeId ? updated : r)));
+    return updated;
+  };
+
+  const handleDelete = async (resumeId: string) => {
+    await resumesApi(`/${resumeId}`, 'DELETE');
+    setSelectedResumeId((selected) => (selected === resumeId ? null : selected));
+    setResumes((prev) => prev.filter((r) => r.id !== resumeId));
   };
 
   const firstName = session?.user?.name?.split(' ')[0] ?? 'there';
@@ -335,7 +254,7 @@ export default function DashboardPage() {
                     className="text-headline-md"
                     style={{ color: 'var(--color-on-surface)' }}
                   >
-                    {resumeCount}
+                    {loadState === 'ready' ? resumeCount : '–'}
                   </p>
                 </div>
               </div>
@@ -373,25 +292,6 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                   {/*  <span
-                      className="badge text-xs"
-                      style={{
-                        backgroundColor:
-                          resume.score >= 90
-                            ? 'var(--color-tertiary)'
-                            : resume.score >= 80
-                              ? 'var(--color-secondary)'
-                              : 'var(--color-surface-container)',
-                        color:
-                          resume.score >= 80
-                            ? resume.score >= 90
-                              ? 'var(--color-on-tertiary)'
-                              : '#ffffff'
-                            : 'var(--color-on-surface)',
-                      }}
-                    >
-                      ATS {resume.score}%
-                    </span> */}
                     <ChevronRight
                       className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
                       style={{ color: 'var(--color-text-muted)' }}
@@ -401,7 +301,30 @@ export default function DashboardPage() {
               ))}
             </div>
 
-            {resumeCount === 0 && (
+            {loadState === 'loading' && (
+              <div className="flex justify-center p-10" role="status" aria-label="Loading your resumes">
+                <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--color-primary)' }} />
+              </div>
+            )}
+
+            {loadState === 'error' && (
+              <div className="card-surface p-10 text-center" role="alert">
+                <p className="font-semibold" style={{ color: 'var(--color-on-surface)' }}>
+                  We couldn&apos;t load your resumes
+                </p>
+                <button
+                  onClick={() => {
+                    setLoadState('loading');
+                    setLoadAttempt((n) => n + 1);
+                  }}
+                  className="btn btn-primary text-sm mt-4"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {loadState === 'ready' && resumeCount === 0 && (
               <div className="card-surface p-10 text-center">
                 <FileText
                   className="w-10 h-10 mx-auto mb-3"
@@ -434,13 +357,14 @@ export default function DashboardPage() {
             className="flex flex-col items-center gap-6"
           >
             <TailorResumeCard
-              onTailorSuccess={(realResume) => {
-                setResumes((prev) => [realResume, ...prev]);
-              }}
+              onTailorSuccess={handleTailorSuccess}
+              onSaveJobDescription={handleSaveJobDescription}
+              onRewrite={handleRewrite}
+              onDelete={handleDelete}
             />
 
             {/* Quick stats footer */}
-            <div
+            {loadState === 'ready' && <div
               className="flex items-center gap-2 text-xs font-medium px-4 py-2 rounded-full"
               style={{
                 backgroundColor: 'var(--color-surface-container)',
@@ -451,7 +375,7 @@ export default function DashboardPage() {
               <FileText className="w-3.5 h-3.5" />
               You&apos;ve created {resumeCount} tailored{' '}
               {resumeCount === 1 ? 'resume' : 'resumes'} so far
-            </div>
+            </div>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -462,6 +386,10 @@ export default function DashboardPage() {
         isOpen={!!selectedResume}
         onClose={() => setSelectedResumeId(null)}
         onSaveJobDescription={handleSaveJobDescription}
+        onRewrite={async (id) => {
+          await handleRewrite(id);
+        }}
+        onDelete={handleDelete}
       />
     </div>
   );

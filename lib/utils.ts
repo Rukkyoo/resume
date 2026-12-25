@@ -1,5 +1,4 @@
-// Backward-compatibility shim.
-// New code should import directly from '@/utils' or '@/utils/<module>'.
+// Backward-compatibility shim: new code should import directly from '@/utils' or '@/utils/<module>'.
 export { cn, formatDate, formatCurrency, debounce, throttle } from '@/utils';
 
 // Keep legacy exports that haven't been migrated yet

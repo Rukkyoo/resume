@@ -3,18 +3,11 @@
 @plugin 'lightswind/plugin';
 
 
-/* MIDNIGHT PRECISION — Design System
-   Brand: ResumeAI */
+/* MIDNIGHT PRECISION — Design System for ResumeAI */
 
 /* CSS CUSTOM PROPERTIES — Design Tokens */
 :root {
-  /* --- 5 Major Brand Colors ---
-     1. #f1faee - Primary Background (Mint White)
-     2. #1d3557 - Text & Button Shadows (Dark Navy)
-     3. #e63946 - Primary Buttons (Vibrant Red)
-     4. #a8dadc - Accent Teal (Badges & Highlights)
-     5. #457b9d - Secondary Accent (Steel Blue)
-  */
+  /* Brand colors: #f1faee background, #1d3557 text and shadows, #e63946 primary buttons, #a8dadc accent, #457b9d secondary accent */
 
   /* --- Color: Surface & Background --- */
   --color-background:               #f1faee;

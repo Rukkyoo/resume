@@ -72,8 +72,11 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 
 ## Key Features
 
-- **Instant Parsing**: Client-side extraction for `.pdf` and `.txt` files up to 5 MB.
+- **Instant Parsing**: Client-side extraction for `.pdf`, `.docx` and `.txt` files up to 5 MB.
 - **ATS Match Scoring**: Algorithmic assessment yielding a 0-100 compatibility percentage.
+- **Tailored Rewrite**: Rewrites a saved resume for the target job, with a before and after view, using only the candidate's own experience.
+- **Export**: Downloads the tailored resume as PDF or DOCX.
+- **Daily AI Limits**: 10 AI requests a day per account and 3 per guest by default.
 - **Actionable Breakdown**: Structured feedback categories for strengths, areas of improvement, and missing keywords.
 - **Interactive Editing**: In-modal editing of target job descriptions with live change tracking.
 - **Authentication Gating**: Automated session evaluation ensuring premium insights are reserved for registered users.
@@ -97,6 +100,10 @@ MONGODB_DB="resume_ai"
 
 # AI Provider Configuration
 GOOGLE_GENERATIVE_AI_API_KEY="your-google-ai-studio-api-key"
+
+# Optional: AI requests allowed per day (UTC)
+AI_DAILY_LIMIT_USER="10"
+AI_DAILY_LIMIT_GUEST="3"
 ```
 
 ---

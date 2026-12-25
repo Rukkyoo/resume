@@ -1,4 +1,4 @@
-import type { NextAuthOptions } from 'next-auth';
+import type { NextAuthOptions, Session } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 
 const googleClientId =
@@ -9,10 +9,8 @@ const googleClientSecret =
   process.env.AUTH_GOOGLE_SECRET ||
   'placeholder_google_client_secret';
 
-const secret =
-  process.env.NEXTAUTH_SECRET ||
-  process.env.AUTH_SECRET ||
-  'resume_ai_production_fallback_auth_secret_32chars';
+// No fallback on purpose: anyone who knows the secret can sign in as any user. Must match the lookup in proxy.ts.
+const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -34,3 +32,9 @@ export const authOptions: NextAuthOptions = {
   },
   secret: secret,
 };
+
+// The id that saved records belong to, or null when nobody is signed in.
+export function getSessionUserId(session: Session | null): string | null {
+  const user = session?.user as { id?: string; email?: string | null } | undefined;
+  return user?.id || user?.email || null;
+}

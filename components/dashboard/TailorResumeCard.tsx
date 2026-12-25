@@ -26,20 +26,29 @@ interface ResumeTailorFormData {
 }
 
 interface TailorResumeCardProps {
-  onTailorSuccess?: (detail: ResumeDetail) => void;
+  // Stores a finished analysis and returns the stored record.
+  onTailorSuccess?: (detail: ResumeDetail) => Promise<ResumeDetail>;
+  onSaveJobDescription?: (resumeId: string, updatedJd: string) => Promise<void>;
+  // Rewrites a stored resume and returns the updated record.
+  onRewrite?: (resumeId: string) => Promise<ResumeDetail>;
+  onDelete?: (resumeId: string) => Promise<void>;
   className?: string;
 }
 
-export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCardProps) {
+export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewrite, onDelete, className }: TailorResumeCardProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [cvText, setCvText] = useState<string>('');
+  const [isReadingFile, setIsReadingFile] = useState(false);
+  const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [resumeDetail, setResumeDetail] = useState<ResumeDetail | null>(null);
   const { data: session } = useSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Identifies the latest file choice, so a slow read of an earlier file is ignored.
+  const fileSelectionRef = useRef(0);
 
   const form = useForm<ResumeTailorFormData>({
     defaultValues: {
@@ -49,23 +58,41 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
   });
 
   const handleFileSelect = async (file: File) => {
+    const selection = ++fileSelectionRef.current;
     setSelectedFile(file);
+    setCvText('');
+    setFormError('');
+    setIsReadingFile(true);
     form.setValue('resumeFile', file, { shouldValidate: true });
     try {
       const text = await extractCVText(file);
-      setCvText(text);
+      if (selection === fileSelectionRef.current) setCvText(text);
     } catch (error) {
       console.error('[TailorResumeCard] Error extracting CV text:', error);
+      if (selection === fileSelectionRef.current) {
+        clearFile();
+        setFormError(error instanceof Error ? error.message : 'We could not read this file.');
+      }
+    } finally {
+      if (selection === fileSelectionRef.current) setIsReadingFile(false);
+    }
+  };
+
+  const clearFile = () => {
+    setSelectedFile(null);
+    setCvText('');
+    form.setValue('resumeFile', null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
   const handleRemoveFile = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelectedFile(null);
-    form.setValue('resumeFile', null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    fileSelectionRef.current++;
+    setIsReadingFile(false);
+    setFormError('');
+    clearFile();
   };
 
   const closeModal = () => {
@@ -73,28 +100,44 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
     setResumeDetail(null);
   };
 
-  const onSubmit = async (data: ResumeTailorFormData) => {
-    setIsSubmitting(true);
-    let activeCvText = cvText;
+  // The modal may have been closed or reused while the request ran, so match on the id.
+  const updateOpenResume = (id: string, changes: Partial<ResumeDetail>) =>
+    setResumeDetail((open) => (open?.id === id ? { ...open, ...changes } : open));
 
-    if (!activeCvText && selectedFile) {
-      try {
-        activeCvText = await extractCVText(selectedFile);
-        setCvText(activeCvText);
-        console.log(activeCvText.slice(0, 100));
-      } catch (err) {
-        console.error('Failed to extract text:', err);
-      }
+  const handleSaveJd = onSaveJobDescription && (async (id: string, jobDescription: string) => {
+    await onSaveJobDescription(id, jobDescription);
+    updateOpenResume(id, { jobDescription });
+  });
+
+  const handleRewrite = onRewrite && (async (id: string) => {
+    updateOpenResume(id, await onRewrite(id));
+  });
+
+  const handleDelete = onDelete && (async (id: string) => {
+    await onDelete(id);
+    closeModal();
+  });
+
+  const onSubmit = async (data: ResumeTailorFormData) => {
+    if (!cvText) {
+      setFormError('Please upload your resume first.');
+      return;
     }
+    if (!data.jobDescription.trim()) {
+      setFormError('Please paste the job description.');
+      return;
+    }
+    setFormError('');
+    setIsSubmitting(true);
 
     const initialDetail: ResumeDetail = {
       id: 'tailored-' + Date.now(),
       title: selectedFile?.name ? `Tailored: ${selectedFile.name.replace(/\.[^/.]+$/, '')}` : 'AI Tailored Resume',
       date: new Date().toLocaleDateString(),
-      score: 0,
-      fileName: selectedFile?.name ?? 'uploaded-resume.pdf',
-      resumeContent: activeCvText || 'No resume text extracted.',
-      jobDescription: data.jobDescription || 'No job description pasted.',
+      score: null,
+      fileName: selectedFile?.name ?? '',
+      resumeContent: cvText,
+      jobDescription: data.jobDescription,
       aiRecommendations: [],
       aiAnalysis: '',
       isVerified: !!session,
@@ -108,24 +151,19 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cvData: { content: activeCvText },
+          cvData: { content: cvText },
           jobData: { description: data.jobDescription },
         }),
       });
 
-
-      let aiResult;
-      if (response.ok) {
-        aiResult = await response.json();
-      } else {
-        const errorText = await response.text();
-        console.error(errorText);
-        throw new Error(`API request failed with status ${response.status}: ${errorText}`);
+      const aiResult = await response.json().catch(() => null);
+      if (!response.ok || !aiResult) {
+        throw new Error(aiResult?.error || 'The analysis could not be completed. Please try again.');
       }
 
       const formattedDetail: ResumeDetail = {
         ...initialDetail,
-        score: aiResult.score || 88,
+        score: aiResult.score ?? null,
         aiRecommendations: aiResult.recommendations || [],
         aiAnalysis: aiResult.analysis || '',
         isVerified: aiResult.isVerified ?? !!session,
@@ -135,18 +173,21 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
       setResumeDetail(formattedDetail);
       setIsSuccess(true);
       if (onTailorSuccess) {
-        onTailorSuccess(formattedDetail);
+        try {
+          setResumeDetail(await onTailorSuccess(formattedDetail));
+        } catch (error) {
+          console.error('Error saving analysis:', error);
+          setResumeDetail({
+            ...formattedDetail,
+            saveError: 'Your analysis is ready, but it could not be saved to your account. Copy anything you need before closing.',
+          });
+        }
       }
-    } catch (error: any) {
-      console.error('Error fetching AI suggestions:', error?.message || error);
+    } catch (error) {
+      console.error('Error fetching AI suggestions:', error);
       setResumeDetail({
         ...initialDetail,
-        score: 82,
-        aiRecommendations: [
-          { id: '1', category: 'Keywords', text: 'Incorporate key terms from the job description directly into your work experience.', type: 'keyword' }
-        ],
-        aiAnalysis: `Could not connect to AI service: ${error?.message || 'Network error'}. Please verify your connection.`,
-        isVerified: !!session,
+        error: error instanceof Error ? error.message : 'Network error. Please try again.',
         isLoading: false,
       });
     } finally {
@@ -285,16 +326,27 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
             )}
           />
 
+          {formError && (
+            <p role="alert" className="text-sm font-semibold text-[#e63946] text-left">
+              {formError}
+            </p>
+          )}
+
           {/* Tailor button */}
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isReadingFile}
             className="w-full h-12 bg-[#e63946] hover:bg-[#d32f3c] text-white border border-[#1d3557] shadow-[3px_3px_0px_#1d3557] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#1d3557] rounded-lg font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-base"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
                 Tailoring Resume...
+              </>
+            ) : isReadingFile ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Reading File...
               </>
             ) : isSuccess ? (
               <>
@@ -316,6 +368,9 @@ export function TailorResumeCard({ onTailorSuccess, className }: TailorResumeCar
         resume={resumeDetail}
         isOpen={isModalOpen}
         onClose={closeModal}
+        onSaveJobDescription={handleSaveJd}
+        onRewrite={handleRewrite}
+        onDelete={handleDelete}
       />
     </Card>
   );

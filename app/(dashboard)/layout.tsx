@@ -11,11 +11,7 @@ export const metadata: Metadata = {
   },
 };
 
-/**
- * Dashboard route group layout.
- * Protects all /dashboard routes — unauthenticated users are
- * redirected to the sign-in page.
- */
+// Protects all /dashboard routes: unauthenticated users are redirected to the sign-in page.
 export default async function DashboardLayout({
   children,
 }: {

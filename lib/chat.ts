@@ -19,6 +19,58 @@ export interface AIAnalysisResult {
   isVerified: boolean;
 }
 
+const MODELS = ["gemini-3.5-flash", "gemini-flash-latest"];
+
+// Reads the JSON object in a model's reply, ignoring any text or code fences around it.
+export function parseJsonReply(responseText: string): Record<string, unknown> {
+  const start = responseText.indexOf('{');
+  const end = responseText.lastIndexOf('}');
+  if (start === -1 || end < start) throw new Error('AI reply contained no JSON');
+  return JSON.parse(responseText.slice(start, end + 1));
+}
+
+// Asks each model in turn until one gives a reply that `parse` accepts.
+export async function generateFromModels<T>(prompt: string, parse: (text: string) => T): Promise<T> {
+  for (const model of MODELS) {
+    try {
+      const { text } = await generateText({
+        model: googleProvider(model),
+        prompt,
+        // The next model is the retry; repeating a request only burns quota and keeps the user waiting.
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(60_000),
+      });
+      return parse(text);
+    } catch (err) {
+      console.warn(`[lib/chat] ${model} failed:`, err instanceof Error ? err.message : err);
+    }
+  }
+  throw new Error('The AI service could not complete the analysis. Please try again.');
+}
+
+// Parses the model's reply. Throws instead of inventing a score when the reply is unusable.
+export function parseAnalysis(responseText: string): Omit<AIAnalysisResult, 'isVerified'> {
+  const json = parseJsonReply(responseText);
+  const score = typeof json.score === 'string' ? parseFloat(json.score) : json.score;
+  if (typeof score !== 'number' || !Number.isFinite(score)) throw new Error('AI reply had no score');
+  if (typeof json.analysis !== 'string' || !json.analysis) throw new Error('AI reply had no analysis');
+
+  const recommendations: Partial<AIRecommendation>[] = Array.isArray(json.recommendations)
+    ? json.recommendations
+    : [];
+
+  return {
+    score: Math.round(Math.min(100, Math.max(0, score))),
+    analysis: json.analysis,
+    recommendations: recommendations.map((rec, index) => ({
+      id: String(index + 1),
+      category: String(rec.category || 'General'),
+      text: String(rec.text || ''),
+      type: rec.type === 'strength' || rec.type === 'keyword' ? rec.type : 'improvement',
+    })),
+  };
+}
+
 export async function analyzeCVAndJob(
   cvText: string,
   jobDescription: string,
@@ -35,7 +87,7 @@ ${jobDescription || 'No job description provided.'}
 
 Respond in strictly valid JSON format with this structure:
 {
-  "score": <number 50-98 for ATS match percentage>,
+  "score": <whole number 0-100 for how well the CV matches the job>,
   "analysis": "<Comprehensive analysis in markdown format with headings: ## Overall Alignment, ## Strengths, ## Areas for Improvement, ## Tailored Bullet Point Suggestions>",
   "recommendations": [
     {
@@ -46,65 +98,15 @@ Respond in strictly valid JSON format with this structure:
     }
   ]
 }
+Score honestly across the full 0-100 range:
+- 0-20: unrelated background, or a mandatory qualification is missing
+- 21-50: some transferable skills, but most requirements are not met
+- 51-75: meets many requirements, with clear gaps
+- 76-100: meets most or all requirements
+Only credit skills and experience that appear in the CV text.
 Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
 
-  let responseText = "";
-
-  try {
-    const result = await generateText({
-      model: googleProvider("gemini-3.5-flash"),
-      prompt: systemPrompt,
-    });
-    responseText = result.text;
-  } catch (err: any) {
-    console.warn('[lib/chat] gemini-3.5-flash failed:', err?.message || err);
-    try {
-      const result = await generateText({
-        model: googleProvider("gemini-flash-latest"),
-        prompt: systemPrompt,
-      });
-      responseText = result.text;
-    } catch (fallbackErr: any) {
-      console.error('[lib/chat] All Gemini AI models failed:', fallbackErr?.message || fallbackErr);
-      throw new Error(`Failed to generate AI analysis: ${fallbackErr?.message || 'API error'}`);
-    }
-  }
-
-  let jsonResult: { score?: number; analysis?: string; recommendations?: AIRecommendation[] } = {};
-  try {
-    const cleanedText = responseText.replace(/```json\s*|\s*```/g, '').trim();
-    jsonResult = JSON.parse(cleanedText);
-  } catch (parseError) {
-    console.warn('[lib/chat] Could not parse JSON directly from AI text, using fallback structure:', parseError);
-    jsonResult = {
-      score: 85,
-      analysis: responseText,
-      recommendations: [
-        {
-          id: "1",
-          category: "ATS Optimization",
-          text: "Align resume key terminology directly with terms found in the job description.",
-          type: "keyword",
-        },
-        {
-          id: "2",
-          category: "Impact",
-          text: "Quantify past achievements using percentages and numerical metrics.",
-          type: "improvement",
-        },
-      ],
-    };
-  }
-
-  const score = jsonResult.score || 85;
-  const analysis = jsonResult.analysis || responseText || "Analysis complete.";
-  const recommendations = (jsonResult.recommendations || []).map((rec, index) => ({
-    id: rec.id || String(index + 1),
-    category: rec.category || "General",
-    text: rec.text || "",
-    type: (['strength', 'improvement', 'keyword'].includes(rec.type) ? rec.type : 'improvement') as 'strength' | 'improvement' | 'keyword',
-  }));
-
+  const { score, analysis, recommendations } = await generateFromModels(systemPrompt, parseAnalysis);
 
   if (isUserLoggedIn) {
     return {

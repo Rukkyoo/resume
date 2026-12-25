@@ -3,7 +3,7 @@ import { FeaturesSection } from '@/components/landing/FeaturesSection';
 
 export const metadata: Metadata = {
   title: 'Features',
-  description: 'Discover how ResumeAI helps you land more interviews with AI-powered resume tailoring.',
+  description: 'See what ResumeAI does: match scores, AI suggestions, and resume rewrites for a specific job.',
 };
 
 export default function FeaturesPage() {

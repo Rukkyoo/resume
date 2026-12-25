@@ -7,30 +7,5 @@ export type NavItem = {
 export const landingNavItems: NavItem[] = [
   { label: 'How It Works', href: '#how-it-works' },
   { label: 'Features', href: '#features' },
-  { label: 'Live Demo', href: '#demo' },
+  { label: 'Example', href: '#demo' },
 ];
-
-export const footerNav = {
-  product: [
-    { label: 'Features', href: '/features' },
-    { label: 'Pricing', href: '/pricing' },
-    { label: 'Templates', href: '/templates' },
-    { label: 'Changelog', href: '/changelog' },
-  ],
-  company: [
-    { label: 'About', href: '/about' },
-    { label: 'Blog', href: '/blog' },
-    { label: 'Careers', href: '/careers' },
-    { label: 'Contact', href: '/contact' },
-  ],
-  resources: [
-    { label: 'Documentation', href: '/docs' },
-    { label: 'API', href: '/api' },
-    { label: 'Status', href: '/status' },
-  ],
-  support: [
-    { label: 'Help Center', href: '/help' },
-    { label: 'Privacy Policy', href: '/privacy' },
-    { label: 'Terms of Service', href: '/terms' },
-  ],
-} as const;

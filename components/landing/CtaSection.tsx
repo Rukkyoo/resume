@@ -26,7 +26,7 @@ export function CtaSection() {
           className="text-body-lg"
           style={{ color: 'rgba(240, 241, 242, 0.7)', maxWidth: '460px' }}
         >
-          Join 18,000+ professionals who have landed interviews at top-tier companies using ResumeAI.
+          Upload your resume, paste a job description, and see how well they match.
         </p>
         <div className="flex flex-wrap gap-3 justify-center mt-2">
           <Link
@@ -41,7 +41,7 @@ export function CtaSection() {
             className="btn btn-secondary"
             style={{ background: 'transparent', color: 'var(--color-inverse-on-surface)', borderColor: 'rgba(255,255,255,0.2)' }}
           >
-            View Sample Results
+            See an Example
           </Link>
         </div>
       </div>

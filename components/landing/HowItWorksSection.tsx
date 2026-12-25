@@ -3,19 +3,19 @@ const steps = [
     number: '01',
     label: 'Upload & Analyze',
     description:
-      'Upload your existing resume or paste your experience. Our AI reads every detail and understands your unique background.',
+      'Upload your existing resume as a PDF, DOCX or TXT file, and paste the job description.',
   },
   {
     number: '02',
     label: 'Smart Matching',
     description:
-      'Paste any job description. Our AI instantly identifies the skills, keywords, and experience that match your profile.',
+      'The AI scores the match and points out your strengths, gaps and missing keywords.',
   },
   {
     number: '03',
     label: 'Download Ready',
     description:
-      'Get a polished, ATS-optimized resume tailored for the specific role — ready to submit in seconds.',
+      'Sign in to get a version rewritten for the role. Check it, then download it as PDF or DOCX.',
   },
 ];
 
@@ -37,11 +37,10 @@ export function HowItWorksSection() {
             className="text-headline-md"
             style={{ color: 'var(--color-on-surface)', maxWidth: '420px' }}
           >
-            Precision Optimization in 3 Steps
+            Three Simple Steps
           </h2>
           <p className="text-body-lg" style={{ color: 'var(--color-text-muted)', maxWidth: '480px' }}>
-            Our AI analyzes context, not patterns, to create a resume that genuinely reflects your
-            strengths for each specific role.
+            See how your resume fits a specific job, then adapt it using your own experience.
           </p>
         </div>
 

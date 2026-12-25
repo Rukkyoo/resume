@@ -5,18 +5,11 @@ export const siteConfig = {
     'AI-powered resume optimization that analyzes job descriptions, highlights your relevant skills with surgical precision, and generates tailored resumes in seconds.',
   url: process.env.NEXT_PUBLIC_APP_URL ?? 'https://resumeai.app',
   ogImage: '/og.png',
-  links: {
-    twitter: 'https://twitter.com/rukkyoo',
-    linkedin: 'https://linkedin.com/in/michael-omonedo',
-    github: 'https://github.com/rukkyoo',
-  },
   socials: [
-    { label: 'Twitter', href: 'https://twitter.com/rukkyoo', icon: 'twitter' },
-    { label: 'LinkedIn', href: 'https://linkedin.com/in/michael-omonedo', icon: 'linkedin' },
+    { label: 'GitHub', href: 'https://github.com/rukkyoo' },
+    { label: 'LinkedIn', href: 'https://linkedin.com/in/michael-omonedo' },
+    { label: 'Twitter', href: 'https://twitter.com/rukkyoo' },
   ],
-  contact: {
-    email: 'mkrkyooo@gmail.com',
-  },
 } as const;
 
 export type SiteConfig = typeof siteConfig;

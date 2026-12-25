@@ -8,37 +8,25 @@ const features = [
     icon: <FiTarget />,
     title: 'Job Targeting',
     description:
-      'Automatically extract and map key requirements from any job description to your exact experience.',
+      'Compares the requirements in a job description with the experience in your resume.',
   },
-  /* {
-    icon: '',
-    title: 'Template Studio',
-    description:
-      'Choose from a curated library of ATS-friendly templates designed for top-tier roles.',
-  }, */
-  /* {
-    icon: '',
-    title: 'Live Score Analysis',
-    description:
-      'Get real-time feedback on your resume strength relative to the specific job and its competitors.',
-  }, */
   {
     icon: <FaBoltLightning />,
-    title: 'ATS Match Guarantee',
+    title: 'Match Score',
     description:
-      'Our AI ensures every resume passes Applicant Tracking Systems with a score above 85%.',
+      'An AI estimate from 0 to 100 of how well your resume fits the job. It is a guide, not a guarantee.',
   },
   {
     icon: <FaRobot />,
     title: 'AI Suggestions',
     description:
-      'Receive line-by-line AI recommendations that show you exactly what to improve and why.',
+      'Get your strengths, gaps and missing keywords, then a rewrite you can download as PDF or DOCX.',
   },
   {
     icon: <GiPadlock />,
-    title: 'Privacy First',
+    title: 'Your Data',
     description:
-      'Your resume data is encrypted and never shared. Full GDPR compliance, zero third-party access.',
+      'Your file is read in your browser. Its text is sent to Google Gemini for analysis, and saved only if you are signed in.',
   },
 ];
 

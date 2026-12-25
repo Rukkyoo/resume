@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 
-const PUBLIC_ROUTES = ['/', '/sign-in', '/sign-up', '/login', '/signup', '/pricing', '/features', '/contact'];
+const PUBLIC_ROUTES = ['/', '/sign-in', '/sign-up', '/login', '/signup', '/features'];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

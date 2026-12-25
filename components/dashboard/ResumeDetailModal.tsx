@@ -17,13 +17,16 @@ import {
   Copy,
   Lock,
   Loader2,
+  Trash2,
 } from 'lucide-react';
+import { TailoredResumePanel } from '@/components/dashboard/TailoredResumePanel';
 
 export interface ResumeDetail {
   id: string;
   title: string;
   date: string;
-  score: number;
+  // null when there is no score, e.g. while loading or after a failed analysis.
+  score: number | null;
   fileName: string;
   resumeContent: string;
   jobDescription: string;
@@ -34,15 +37,26 @@ export interface ResumeDetail {
     type: 'strength' | 'improvement' | 'keyword';
   }[];
   aiAnalysis?: string;
+  // The AI rewrite, in the markdown described in lib/rewrite.ts.
+  tailoredContent?: string;
+  tailoredChanges?: string[];
   isVerified?: boolean;
   isLoading?: boolean;
+  // True once the record is stored in the user's account.
+  isSaved?: boolean;
+  // Set when the analysis itself failed.
+  error?: string;
+  // Set when the analysis worked but could not be stored.
+  saveError?: string;
 }
 
 interface ResumeDetailModalProps {
   resume: ResumeDetail | null;
   isOpen: boolean;
   onClose: () => void;
-  onSaveJobDescription?: (resumeId: string, updatedJd: string) => void;
+  onSaveJobDescription?: (resumeId: string, updatedJd: string) => Promise<void>;
+  onRewrite?: (resumeId: string) => Promise<void>;
+  onDelete?: (resumeId: string) => Promise<void>;
 }
 
 function FormattedMarkdown({ content }: { content: string }) {
@@ -113,10 +127,14 @@ export function ResumeDetailModal({
   isOpen,
   onClose,
   onSaveJobDescription,
+  onRewrite,
+  onDelete,
 }: ResumeDetailModalProps) {
   const [editableJd, setEditableJd] = useState('');
-  const [isSaved, setIsSaved] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [copiedResume, setCopiedResume] = useState(false);
+  // Holds the id being deleted, so the prompt never carries over to another resume.
+  const [deletion, setDeletion] = useState<{ id: string; state: 'confirm' | 'deleting' | 'error' } | null>(null);
   const { data: session } = useSession();
 
   const isUserLoggedIn = resume?.isVerified ?? !!session;
@@ -146,18 +164,54 @@ export function ResumeDetailModal({
   useEffect(() => {
     if (resume?.jobDescription !== undefined) {
       setEditableJd(resume.jobDescription);
-      setIsSaved(false);
     }
   }, [resume?.id, resume?.jobDescription]);
 
   if (!resume) return null;
 
-  const handleSaveJd = () => {
-    if (onSaveJobDescription && resume) {
-      onSaveJobDescription(resume.id, editableJd);
+  const canSaveJd = !!onSaveJobDescription && !!resume.isSaved;
+
+  const handleSaveJd = async () => {
+    if (!onSaveJobDescription) return;
+    setSaveState('saving');
+    try {
+      await onSaveJobDescription(resume.id, editableJd);
+      setSaveState('saved');
+      setTimeout(() => setSaveState((s) => (s === 'saved' ? 'idle' : s)), 2000);
+    } catch {
+      setSaveState('error');
     }
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+  };
+
+  const handleRewrite = async () => {
+    if (!onRewrite) return;
+    // The rewrite uses the stored job description, so store any unsaved edits first.
+    if (onSaveJobDescription && editableJd !== resume.jobDescription) {
+      await onSaveJobDescription(resume.id, editableJd);
+    }
+    await onRewrite(resume.id);
+  };
+
+  const deleteState = deletion?.id === resume.id ? deletion.state : null;
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    const id = resume.id;
+    setDeletion({ id, state: 'deleting' });
+    try {
+      await onDelete(id);
+      setDeletion(null);
+      setSaveState('idle');
+    } catch (error) {
+      console.error('Failed to delete resume:', error);
+      setDeletion({ id, state: 'error' });
+    }
+  };
+
+  const handleClose = () => {
+    setDeletion(null);
+    setSaveState('idle');
+    onClose();
   };
 
   const handleCopyResume = () => {
@@ -178,7 +232,7 @@ export function ResumeDetailModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleClose}
             className="fixed inset-0 bg-[#1d3557]/60 backdrop-blur-xs"
           />
 
@@ -201,7 +255,7 @@ export function ResumeDetailModal({
                     <h2 className="text-lg sm:text-xl font-bold text-[#1d3557] truncate">
                       {resume.title}
                     </h2>
-                    {resume.score > 0 && (
+                    {resume.score !== null && (
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#a8dadc] text-[#1d3557] border border-[#1d3557]">
                         Match Score: {resume.score}%
                       </span>
@@ -219,7 +273,7 @@ export function ResumeDetailModal({
               </div>
 
               <button
-                onClick={onClose}
+                onClick={handleClose}
                 className="p-2 rounded-xl border-2 border-[#1d3557] bg-white text-[#1d3557] hover:bg-[#e63946] hover:text-white transition-colors cursor-pointer shrink-0 shadow-[2px_2px_0px_#1d3557] active:translate-x-[1px] active:translate-y-[1px]"
                 aria-label="Close modal"
               >
@@ -273,33 +327,43 @@ export function ResumeDetailModal({
                       <Briefcase className="w-4 h-4 text-[#457b9d]" />
                       Target Job Description
                     </div>
-                    <button
-                      onClick={handleSaveJd}
-                      className="btn btn-primary text-xs py-1 px-2.5 gap-1 shadow-[2px_2px_0px_#1d3557]"
-                    >
-                      {isSaved ? (
-                        <>
+                    {canSaveJd && (
+                      <button
+                        onClick={handleSaveJd}
+                        disabled={saveState === 'saving'}
+                        className="btn btn-primary text-xs py-1 px-2.5 gap-1 shadow-[2px_2px_0px_#1d3557]"
+                      >
+                        {saveState === 'saved' ? (
                           <Check className="w-3.5 h-3.5" />
-                          Saved
-                        </>
-                      ) : (
-                        <>
+                        ) : (
                           <Save className="w-3.5 h-3.5" />
-                          Save Changes
-                        </>
-                      )}
-                    </button>
+                        )}
+                        {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save Changes'}
+                      </button>
+                    )}
                   </div>
                   <textarea
                     value={editableJd}
+                    readOnly={!canSaveJd}
                     onChange={(e) => setEditableJd(e.target.value)}
                     placeholder="Paste or edit the job description here..."
                     className="w-full bg-[#f8fdf6] border border-[#1d3557]/30 focus:border-[#e63946] rounded-lg p-3 text-xs font-sans text-[#1d3557] leading-relaxed resize-none min-h-[160px] max-h-[220px] outline-none transition-all overflow-y-auto"
                     rows={8}
                     data-lenis-prevent
                   />
+                  {saveState === 'error' && (
+                    <p role="alert" className="mt-2 text-xs font-semibold text-[#e63946]">
+                      Your changes couldn&apos;t be saved. Please try again.
+                    </p>
+                  )}
                 </div>
               </div>
+
+              {resume.saveError && (
+                <p role="alert" className="rounded-xl border-2 border-[#e63946] bg-[#e63946]/5 p-4 text-sm font-semibold text-[#1d3557]">
+                  {resume.saveError}
+                </p>
+              )}
 
               {/* AI Loading State */}
               {resume.isLoading ? (
@@ -315,8 +379,17 @@ export function ResumeDetailModal({
                     Generating surgical ATS alignment scores, identifying key missing terms, and building actionable bullet point recommendations.
                   </p>
                 </div>
+              ) : resume.error ? (
+                <div role="alert" className="rounded-xl border-2 border-[#e63946] bg-white p-6 text-center">
+                  <h3 className="font-bold text-[#1d3557] text-base">Analysis failed</h3>
+                  <p className="mt-1 text-sm text-[#457b9d]">{resume.error}</p>
+                </div>
               ) : (
                 <>
+                  {onRewrite && resume.isSaved && (
+                    <TailoredResumePanel key={resume.id} resume={resume} onRewrite={handleRewrite} />
+                  )}
+
                   {/* Detailed AI Analysis Markdown View */}
                   {resume.aiAnalysis && (
                     <div className="rounded-xl border-2 border-[#1d3557] bg-white p-5 shadow-[4px_4px_0px_#1d3557]">
@@ -433,12 +506,47 @@ export function ResumeDetailModal({
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-end p-4 border-t-2 border-[#1d3557] bg-[#eaf5e8] gap-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-end p-4 border-t-2 border-[#1d3557] bg-[#eaf5e8] gap-3 shrink-0">
+              {onDelete && resume.isSaved && (
+                <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1d3557]">
+                  {deleteState === null ? (
+                    <button
+                      onClick={() => setDeletion({ id: resume.id, state: 'confirm' })}
+                      className="btn btn-ghost text-xs px-3 py-2 gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </button>
+                  ) : (
+                    <>
+                      <span role="alert">
+                        {deleteState === 'error'
+                          ? 'It could not be deleted. Try again?'
+                          : 'Delete this resume and its analysis permanently?'}
+                      </span>
+                      <button
+                        onClick={handleDelete}
+                        disabled={deleteState === 'deleting'}
+                        className="btn btn-primary text-xs px-3 py-2"
+                      >
+                        {deleteState === 'deleting' ? 'Deleting…' : 'Yes, Delete'}
+                      </button>
+                      <button
+                        onClick={() => setDeletion(null)}
+                        disabled={deleteState === 'deleting'}
+                        className="btn btn-ghost text-xs px-3 py-2"
+                      >
+                        Keep It
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
               <button
-                onClick={handleSaveJd}
+                onClick={handleClose}
                 className="btn btn-primary text-xs px-5 py-2 shadow-[2px_2px_0px_#1d3557]"
               >
-                Save & Update Optimization
+                Close
               </button>
             </div>
           </motion.div>

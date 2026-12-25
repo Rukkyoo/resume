@@ -14,8 +14,7 @@ export function useAuth(): AuthState {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // TODO: Replace with real session check
-    // e.g., const session = await getSession();
+    // TODO: Replace with a real session check, e.g. await getSession()
     setIsLoading(false);
     setUser(null);
   }, []);

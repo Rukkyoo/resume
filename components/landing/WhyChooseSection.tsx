@@ -7,22 +7,22 @@ const reasons = [
   {
     icon: <FaBoltLightning />,
     title: 'Speed',
-    description: 'Generate a perfectly tailored resume in under 30 seconds — not 3 hours.',
+    description: 'An analysis or rewrite usually takes less than a minute.',
   },
   {
     icon: <FiTarget />,
-    title: 'Accuracy',
-    description: 'Laser-focus on the skills and keywords each employer is actually screening for.',
+    title: 'Focus',
+    description: 'See which skills and keywords from the job description your resume is missing.',
   },
   {
     icon: <GiPadlock />,
-    title: 'Security',
-    description: 'Enterprise-grade encryption. Your data is yours and never used to train AI models.',
+    title: 'Control',
+    description: 'Your saved resumes are visible only in your account, and you can delete them at any time.',
   },
   {
     icon: <MdGppGood />,
-    title: 'Quality',
-    description: "Our resumes don't just pass ATS filters — they impress the humans reading them.",
+    title: 'Honesty',
+    description: 'The AI is told to use only your real experience. Always check the result before you send it.',
   },
 ];
 
@@ -40,7 +40,7 @@ export function WhyChooseSection() {
             className="text-headline-md"
             style={{ color: 'var(--color-on-surface)' }}
           >
-            Why Professionals Choose Us
+            Why Use It
           </h2>
         </div>
 

@@ -3,7 +3,7 @@ const steps = [
     number: '01',
     label: 'Upload & Analyze',
     description:
-      'Upload your existing resume as a PDF, DOCX or TXT file, and paste the job description.',
+      'Upload your existing résumé as a PDF, DOCX or TXT file, and paste the job description.',
   },
   {
     number: '02',
@@ -40,7 +40,7 @@ export function HowItWorksSection() {
             Three Simple Steps
           </h2>
           <p className="text-body-lg" style={{ color: 'var(--color-text-muted)', maxWidth: '480px' }}>
-            See how your resume fits a specific job, then adapt it using your own experience.
+            See how your résumé fits a specific job, then adapt it using your own experience.
           </p>
         </div>
 

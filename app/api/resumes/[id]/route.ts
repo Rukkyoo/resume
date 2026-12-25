@@ -25,7 +25,7 @@ export async function PATCH(
 
     const updated = await updateResumeJobDescription(id, userId, jobDescription);
     if (!updated) {
-      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Résumé not found' }, { status: 404 });
     }
     return NextResponse.json({ data: { id, jobDescription } });
   } catch (error) {
@@ -46,7 +46,7 @@ export async function DELETE(
 
     const { id } = await params;
     if (!(await deleteResume(id, userId))) {
-      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Résumé not found' }, { status: 404 });
     }
     return NextResponse.json({ data: { id } });
   } catch (error) {

@@ -21,19 +21,19 @@ export async function POST(
     const { id } = await params;
     const resume = await getResumeById(id, userId);
     if (!resume) {
-      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Résumé not found' }, { status: 404 });
     }
 
     const { originalContent = '', jobDescription = '' } = resume;
     if (!originalContent.trim() || !jobDescription.trim()) {
       return NextResponse.json(
-        { error: 'This needs both resume text and a job description.' },
+        { error: 'This needs both résumé text and a job description.' },
         { status: 400 }
       );
     }
     if (originalContent.length > MAX_AI_TEXT_LENGTH || jobDescription.length > MAX_AI_TEXT_LENGTH) {
       return NextResponse.json(
-        { error: 'The resume or job description is too long.' },
+        { error: 'The résumé or job description is too long.' },
         { status: 413 }
       );
     }
@@ -48,14 +48,14 @@ export async function POST(
       console.error('Failed to rewrite resume:', error);
       await usage.refund();
       return NextResponse.json(
-        { error: 'The AI service could not rewrite the resume. Please try again.' },
+        { error: 'The AI service could not rewrite the résumé. Please try again.' },
         { status: 502 }
       );
     }
 
     const updated = await saveTailoredResume(id, userId, tailored.content, tailored.changes);
     if (!updated) {
-      return NextResponse.json({ error: 'Resume not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Résumé not found' }, { status: 404 });
     }
     return NextResponse.json({ data: toResumeDetail(updated) });
   } catch (error) {

@@ -293,7 +293,7 @@ export function ResumeDetailModal({
                   <div className="flex items-center justify-between pb-3 border-b border-[#1d3557]/15 mb-3">
                     <div className="flex items-center gap-2 font-bold text-[#1d3557] text-sm">
                       <FileText className="w-4 h-4 text-[#e63946]" />
-                      Uploaded Resume
+                      Uploaded Résumé
                     </div>
                     <button
                       onClick={handleCopyResume}
@@ -522,7 +522,7 @@ export function ResumeDetailModal({
                       <span role="alert">
                         {deleteState === 'error'
                           ? 'It could not be deleted. Try again?'
-                          : 'Delete this resume and its analysis permanently?'}
+                          : 'Delete this résumé and its analysis permanently?'}
                       </span>
                       <button
                         onClick={handleDelete}

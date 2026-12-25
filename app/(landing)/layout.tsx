@@ -4,7 +4,7 @@ import { LandingFooter } from '@/components/landing/LandingFooter';
 
 export const metadata: Metadata = {
   title: {
-    default: 'ResumeAI — Tailor Your Resume for Every Job in Seconds',
+    default: 'ResumeAI — Tailor Your Résumé for Every Job in Seconds',
     template: '%s | ResumeAI',
   },
 };

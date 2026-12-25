@@ -104,6 +104,7 @@ Score honestly across the full 0-100 range:
 - 51-75: meets many requirements, with clear gaps
 - 76-100: meets most or all requirements
 Only credit skills and experience that appear in the CV text.
+When writing in English, always spell the word "résumé" with its accents.
 Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
 
   const { score, analysis, recommendations } = await generateFromModels(systemPrompt, parseAnalysis);

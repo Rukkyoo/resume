@@ -8,7 +8,7 @@ import { FaqSection } from '@/components/landing/FaqSection';
 import { CtaSection } from '@/components/landing/CtaSection';
 
 export const metadata: Metadata = {
-  title: 'ResumeAI — Tailor Your Resume for Every Job in Seconds',
+  title: 'ResumeAI — Tailor Your Résumé for Every Job in Seconds',
   description:
     'Compare your resume with a job description, see what is missing, and get an AI rewrite based on your own experience.',
 };

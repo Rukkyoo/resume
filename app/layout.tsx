@@ -11,7 +11,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://resumeai.app'),
   title: {
-    default: 'ResumeAI — Tailor Your Resume for Every Job in Seconds',
+    default: 'ResumeAI — Tailor Your Résumé for Every Job in Seconds',
     template: '%s | ResumeAI',
   },
   description:
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: '/',
     siteName: 'ResumeAI',
-    title: 'ResumeAI — Tailor Your Resume for Every Job in Seconds',
+    title: 'ResumeAI — Tailor Your Résumé for Every Job in Seconds',
     description:
       'AI-powered resume optimization. Tailored resumes, ATS scoring, and precision editing in seconds.',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: 'ResumeAI' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ResumeAI — Tailor Your Resume for Every Job in Seconds',
+    title: 'ResumeAI — Tailor Your Résumé for Every Job in Seconds',
     description: 'AI-powered resume optimization. Tailored resumes in seconds.',
     images: ['/og.png'],
     creator: '@resumeai',

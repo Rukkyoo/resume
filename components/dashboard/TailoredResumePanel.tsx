@@ -63,10 +63,10 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1d3557]/15 mb-4">
         <div>
           <h3 id="tailored-resume-heading" className="font-bold text-[#1d3557] text-base">
-            Tailored Resume
+            Tailored Résumé
           </h3>
           <p className="text-xs text-[#457b9d]">
-            Your resume, rewritten for this job using only your own experience.
+            Your résumé, rewritten for this job using only your own experience.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -96,7 +96,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
             ) : (
               <Wand2 className="w-3.5 h-3.5" />
             )}
-            {busy === 'rewrite' ? 'Rewriting…' : tailored ? 'Rewrite Again' : 'Rewrite My Resume'}
+            {busy === 'rewrite' ? 'Rewriting…' : tailored ? 'Rewrite Again' : 'Rewrite My Résumé'}
           </button>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
             <span>
               Check every detail before you send this.
               {newNumbers.length > 0 &&
-                ` These numbers are not in your original resume: ${newNumbers.join(', ')}.`}
+                ` These numbers are not in your original résumé: ${newNumbers.join(', ')}.`}
             </span>
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -18,7 +18,7 @@ export function DemoSection() {
             What You Get Back
           </h2>
           <p className="text-body-lg" style={{ color: 'var(--color-text-muted)', maxWidth: '480px' }}>
-            A made-up example of the feedback. To try it with your own resume, use the form at the
+            A made-up example of the feedback. To try it with your own résumé, use the form at the
             top of the home page.
           </p>
         </div>

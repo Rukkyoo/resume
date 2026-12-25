@@ -53,7 +53,7 @@ export function LandingHero() {
               className="text-display-lg text-center md:text-left mx-auto md:mx-0 font-bold"
               style={{ color: '#1d3557', maxWidth: '520px' }}
             >
-              Tailor Your Resume for Every Job in{' '}
+              Tailor Your Résumé for Every Job in{' '}
               <span style={{ color: '#e63946' }}>
                 <AnimatePresence mode="wait">
                   <motion.span
@@ -131,7 +131,7 @@ export function LandingHero() {
               >
                 generates
               </motion.span>{' '}
-              a tailored resume in seconds.
+              a tailored résumé in seconds.
             </p>
 
             {/* CTA row */}

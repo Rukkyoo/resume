@@ -8,13 +8,13 @@ const features = [
     icon: <FiTarget />,
     title: 'Job Targeting',
     description:
-      'Compares the requirements in a job description with the experience in your resume.',
+      'Compares the requirements in a job description with the experience in your résumé.',
   },
   {
     icon: <FaBoltLightning />,
     title: 'Match Score',
     description:
-      'An AI estimate from 0 to 100 of how well your resume fits the job. It is a guide, not a guarantee.',
+      'An AI estimate from 0 to 100 of how well your résumé fits the job. It is a guide, not a guarantee.',
   },
   {
     icon: <FaRobot />,

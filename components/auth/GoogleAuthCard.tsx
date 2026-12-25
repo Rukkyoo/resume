@@ -47,8 +47,8 @@ export function GoogleAuthCard({ mode }: GoogleAuthCardProps) {
         </h1>
         <p className="text-sm font-medium text-[#457b9d] mt-2">
           {isSignIn
-            ? 'Sign in to access your tailored resumes and ATS scores.'
-            : 'Get started with AI-powered resume optimization in seconds.'}
+            ? 'Sign in to access your tailored résumés and ATS scores.'
+            : 'Get started with AI-powered résumé optimization in seconds.'}
         </p>
       </div>
 

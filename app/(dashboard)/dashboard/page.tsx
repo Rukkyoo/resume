@@ -121,12 +121,12 @@ export default function DashboardPage() {
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     {
       key: 'resumes',
-      label: 'My Resumes',
+      label: 'My Résumés',
       icon: <FileText className="w-4 h-4" />,
     },
     {
       key: 'tailor',
-      label: 'Tailor Resume',
+      label: 'Tailor Résumé',
       icon: <Sparkles className="w-4 h-4" />,
     },
   ];
@@ -146,7 +146,7 @@ export default function DashboardPage() {
             className="text-body-md mt-1"
             style={{ color: 'var(--color-text-muted)' }}
           >
-            Here&apos;s your resume command centre.
+            Here&apos;s your résumé command centre.
           </p>
         </div>
 
@@ -248,7 +248,7 @@ export default function DashboardPage() {
                     className="text-label-sm"
                     style={{ color: 'var(--color-text-muted)' }}
                   >
-                    Tailored Resumes
+                    Tailored Résumés
                   </p>
                   <p
                     className="text-headline-md"
@@ -302,7 +302,7 @@ export default function DashboardPage() {
             </div>
 
             {loadState === 'loading' && (
-              <div className="flex justify-center p-10" role="status" aria-label="Loading your resumes">
+              <div className="flex justify-center p-10" role="status" aria-label="Loading your résumés">
                 <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--color-primary)' }} />
               </div>
             )}
@@ -310,7 +310,7 @@ export default function DashboardPage() {
             {loadState === 'error' && (
               <div className="card-surface p-10 text-center" role="alert">
                 <p className="font-semibold" style={{ color: 'var(--color-on-surface)' }}>
-                  We couldn&apos;t load your resumes
+                  We couldn&apos;t load your résumés
                 </p>
                 <button
                   onClick={() => {
@@ -334,13 +334,13 @@ export default function DashboardPage() {
                   className="font-semibold"
                   style={{ color: 'var(--color-on-surface)' }}
                 >
-                  No resumes yet
+                  No résumés yet
                 </p>
                 <p
                   className="text-sm mt-1"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  Switch to the &quot;Tailor Resume&quot; tab to create your first one.
+                  Switch to the &quot;Tailor Résumé&quot; tab to create your first one.
                 </p>
               </div>
             )}
@@ -374,7 +374,7 @@ export default function DashboardPage() {
             >
               <FileText className="w-3.5 h-3.5" />
               You&apos;ve created {resumeCount} tailored{' '}
-              {resumeCount === 1 ? 'resume' : 'resumes'} so far
+              {resumeCount === 1 ? 'résumé' : 'résumés'} so far
             </div>}
           </motion.div>
         )}

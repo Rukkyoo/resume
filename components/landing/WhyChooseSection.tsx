@@ -12,12 +12,12 @@ const reasons = [
   {
     icon: <FiTarget />,
     title: 'Focus',
-    description: 'See which skills and keywords from the job description your resume is missing.',
+    description: 'See which skills and keywords from the job description your résumé is missing.',
   },
   {
     icon: <GiPadlock />,
     title: 'Control',
-    description: 'Your saved resumes are visible only in your account, and you can delete them at any time.',
+    description: 'Your saved résumés are visible only in your account, and you can delete them at any time.',
   },
   {
     icon: <MdGppGood />,

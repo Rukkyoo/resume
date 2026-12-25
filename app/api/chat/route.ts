@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       !jobDescription.trim()
     ) {
       return NextResponse.json(
-        { error: 'Please provide both a resume and a job description.' },
+        { error: 'Please provide both a résumé and a job description.' },
         { status: 400 }
       );
     }
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     console.log('[API /api/chat] 🤖 Calling analyzeCVAndJob...');
     if (cvText.length > MAX_AI_TEXT_LENGTH || jobDescription.length > MAX_AI_TEXT_LENGTH) {
       return NextResponse.json(
-        { error: 'The resume or job description is too long.' },
+        { error: 'The résumé or job description is too long.' },
         { status: 413 }
       );
     }

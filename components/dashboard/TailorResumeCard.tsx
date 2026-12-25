@@ -120,7 +120,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
 
   const onSubmit = async (data: ResumeTailorFormData) => {
     if (!cvText) {
-      setFormError('Please upload your resume first.');
+      setFormError('Please upload your résumé first.');
       return;
     }
     if (!data.jobDescription.trim()) {
@@ -132,7 +132,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
 
     const initialDetail: ResumeDetail = {
       id: 'tailored-' + Date.now(),
-      title: selectedFile?.name ? `Tailored: ${selectedFile.name.replace(/\.[^/.]+$/, '')}` : 'AI Tailored Resume',
+      title: selectedFile?.name ? `Tailored: ${selectedFile.name.replace(/\.[^/.]+$/, '')}` : 'AI Tailored Résumé',
       date: new Date().toLocaleDateString(),
       score: null,
       fileName: selectedFile?.name ?? '',
@@ -210,9 +210,9 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
           <Sparkles className="w-5 h-5" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-[#1d3557]">Tailor Your Resume</h2>
+          <h2 className="text-lg font-bold text-[#1d3557]">Tailor Your Résumé</h2>
           <p className="text-xs text-[#457b9d] font-medium">
-            Upload your resume and paste a job description for instant AI matching.
+            Upload your résumé and paste a job description for instant AI matching.
           </p>
         </div>
       </div>
@@ -226,7 +226,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
             render={() => (
               <FormItem className="space-y-1.5">
                 <FormLabel className="text-label-sm text-left block text-[#1d3557] font-bold tracking-wider">
-                  Upload Resume
+                  Upload Résumé
                 </FormLabel>
                 <FormControl>
                   <div
@@ -290,7 +290,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
                           <CgNotes />
                         </div>
                         <p className="text-body-md text-center text-[#1d3557] font-medium">
-                          Drop your resume here, or{' '}
+                          Drop your résumé here, or{' '}
                           <span className="text-[#e63946] font-bold underline">browse</span>
                         </p>
                         <span className="text-label-sm text-[#457b9d] font-medium">
@@ -341,7 +341,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Tailoring Resume...
+                Tailoring Résumé...
               </>
             ) : isReadingFile ? (
               <>
@@ -351,12 +351,12 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
             ) : isSuccess ? (
               <>
                 <CheckCircle2 className="w-5 h-5 text-white" />
-                Resume Tailored Successfully!
+                Résumé Tailored Successfully!
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5" />
-                Tailor Resume
+                Tailor Résumé
               </>
             )}
           </Button>

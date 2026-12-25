@@ -31,9 +31,9 @@ export function parseNewResume(body: unknown): { data: NewResume } | { error: st
   if (typeof title !== 'string' || !title.trim()) return { error: 'Title is required' };
 
   const texts = [title, fileName, resumeContent, jobDescription, aiAnalysis];
-  if (!texts.every((t) => typeof t === 'string')) return { error: 'Missing resume details' };
+  if (!texts.every((t) => typeof t === 'string')) return { error: 'Missing résumé details' };
   if (texts.some((t) => (t as string).length > MAX_RESUME_TEXT_LENGTH)) {
-    return { error: 'Resume or job description is too long to save' };
+    return { error: 'Résumé or job description is too long to save' };
   }
 
   if (typeof score !== 'number' || !(score >= 0 && score <= 100)) {

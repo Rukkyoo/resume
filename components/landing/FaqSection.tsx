@@ -1,6 +1,6 @@
 const faqs = [
   {
-    q: 'Will it get my resume past an ATS?',
+    q: 'Will it get my résumé past an ATS?',
     a: 'Nobody can promise that. Downloads use plain headings, bullets and selectable text, which Applicant Tracking Systems (ATS) can generally read. The match score is an AI estimate, not the score an employer sees.',
   },
   {
@@ -8,8 +8,8 @@ const faqs = [
     a: 'You can use it with any job description. If your background does not fit the job, expect a low score: the AI is told not to invent experience.',
   },
   {
-    q: 'Can I use my existing resume?',
-    a: 'Yes. Upload your existing resume in PDF, DOCX, or TXT format and ResumeAI will use its text for the analysis and rewrite. Scanned images are not supported.',
+    q: 'Can I use my existing résumé?',
+    a: 'Yes. Upload your existing résumé in PDF, DOCX, or TXT format and ResumeAI will use its text for the analysis and rewrite. Scanned images are not supported.',
   },
 ];
 

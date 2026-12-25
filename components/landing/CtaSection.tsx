@@ -20,13 +20,13 @@ export function CtaSection() {
           className="text-display-lg"
           style={{ color: 'var(--color-inverse-on-surface)', maxWidth: '560px' }}
         >
-          Stop Sending Generic Resumes
+          Stop Sending Generic Résumés
         </h2>
         <p
           className="text-body-lg"
           style={{ color: 'rgba(240, 241, 242, 0.7)', maxWidth: '460px' }}
         >
-          Upload your resume, paste a job description, and see how well they match.
+          Upload your résumé, paste a job description, and see how well they match.
         </p>
         <div className="flex flex-wrap gap-3 justify-center mt-2">
           <Link

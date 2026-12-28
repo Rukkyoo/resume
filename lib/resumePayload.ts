@@ -1,3 +1,4 @@
+import { parseKeywords } from '@/lib/keywords';
 import type { ResumeDocument, ResumeRecommendation } from '@/models/Resume';
 
 export const MAX_RESUME_TEXT_LENGTH = 200_000;
@@ -6,7 +7,7 @@ export const MAX_AI_TEXT_LENGTH = 30_000;
 
 type NewResume = Pick<
   ResumeDocument,
-  'title' | 'fileName' | 'originalContent' | 'jobDescription' | 'atsScore' | 'analysis' | 'recommendations'
+  'title' | 'fileName' | 'originalContent' | 'jobDescription' | 'atsScore' | 'analysis' | 'recommendations' | 'keywords'
 >;
 
 const RECOMMENDATION_TYPES = ['strength', 'improvement', 'keyword'];
@@ -25,7 +26,7 @@ function isRecommendation(value: unknown): value is ResumeRecommendation {
 // Validates the body of POST /api/resumes and keeps only the known fields.
 export function parseNewResume(body: unknown): { data: NewResume } | { error: string } {
   if (!body || typeof body !== 'object') return { error: 'Invalid request body' };
-  const { title, fileName, resumeContent, jobDescription, score, aiAnalysis, aiRecommendations } =
+  const { title, fileName, resumeContent, jobDescription, score, aiAnalysis, aiRecommendations, keywords } =
     body as Record<string, unknown>;
 
   if (typeof title !== 'string' || !title.trim()) return { error: 'Title is required' };
@@ -55,6 +56,7 @@ export function parseNewResume(body: unknown): { data: NewResume } | { error: st
       jobDescription: jobDescription as string,
       atsScore: score,
       analysis: aiAnalysis as string,
+      keywords: parseKeywords(keywords),
       recommendations: aiRecommendations.map(({ id, category, text, type }) => ({ id, category, text, type })),
     },
   };

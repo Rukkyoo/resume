@@ -1,9 +1,10 @@
 import type { Content } from 'pdfmake/interfaces';
-import { parseResumeMarkdown } from '@/lib/resumeMarkdown';
+import { parseLetter, parseResumeMarkdown, ResumeBlock } from '@/lib/resumeMarkdown';
 
-async function toPdf(markdown: string, title: string): Promise<Blob> {
+async function toPdf(blocks: ResumeBlock[], title: string): Promise<Blob> {
+  const allText = blocks.flatMap((block) => block.runs.map((run) => run.text)).join('');
   // The PDF font covers these alphabets only; anything else would print as empty boxes.
-  if (/[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u.test(markdown)) {
+  if (/[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u.test(allText)) {
     throw new Error('PDF export does not support this alphabet yet. Please download the DOCX instead.');
   }
 
@@ -13,7 +14,7 @@ async function toPdf(markdown: string, title: string): Promise<Blob> {
   ]);
   pdfMake.addVirtualFileSystem(fonts);
 
-  const content = parseResumeMarkdown(markdown).map((block): Content => {
+  const content = blocks.map((block): Content => {
     const text = block.runs.map((run) => ({ text: run.text, bold: run.bold || undefined }));
     switch (block.type) {
       case 'name':
@@ -26,6 +27,8 @@ async function toPdf(markdown: string, title: string): Promise<Blob> {
         return { ul: [{ text }], margin: [8, 0, 0, 2] };
       case 'text':
         return { text, margin: [0, 0, 0, 3] };
+      case 'paragraph':
+        return { text, margin: [0, 0, 0, 10] };
     }
   });
 
@@ -43,10 +46,10 @@ async function toPdf(markdown: string, title: string): Promise<Blob> {
     .getBlob();
 }
 
-async function toDocx(markdown: string, title: string): Promise<Blob> {
+async function toDocx(blocks: ResumeBlock[], title: string): Promise<Blob> {
   const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
 
-  const children = parseResumeMarkdown(markdown).map((block) => {
+  const children = blocks.map((block) => {
     const runs = (size: number, bold = false) =>
       block.runs.map((run) => new TextRun({ text: run.text, bold: bold || run.bold, size, color: '000000' }));
     switch (block.type) {
@@ -60,6 +63,8 @@ async function toDocx(markdown: string, title: string): Promise<Blob> {
         return new Paragraph({ bullet: { level: 0 }, children: runs(21), spacing: { after: 40 } });
       case 'text':
         return new Paragraph({ children: runs(21), spacing: { after: 60 } });
+      case 'paragraph':
+        return new Paragraph({ children: runs(21), spacing: { after: 200 } });
     }
   });
 
@@ -75,12 +80,20 @@ async function toDocx(markdown: string, title: string): Promise<Blob> {
 }
 
 // Creates the file in the browser and downloads it.
-export async function downloadResume(markdown: string, title: string, format: 'pdf' | 'docx') {
-  const blob = await (format === 'pdf' ? toPdf(markdown, title) : toDocx(markdown, title));
+async function download(blocks: ResumeBlock[], title: string, format: 'pdf' | 'docx') {
+  const blob = await (format === 'pdf' ? toPdf(blocks, title) : toDocx(blocks, title));
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = `${title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Tailored resume'}.${format}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function downloadResume(markdown: string, title: string, format: 'pdf' | 'docx') {
+  return download(parseResumeMarkdown(markdown), title, format);
+}
+
+export function downloadCoverLetter(letter: string, title: string, format: 'pdf' | 'docx') {
+  return download(parseLetter(letter), title, format);
 }

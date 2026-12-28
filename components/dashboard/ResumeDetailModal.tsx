@@ -19,6 +19,9 @@ import {
   Loader2,
   Trash2,
 } from 'lucide-react';
+import type { JobKeyword } from '@/lib/keywords';
+import { CoverLetterPanel } from '@/components/dashboard/CoverLetterPanel';
+import { KeywordChecklist } from '@/components/dashboard/KeywordChecklist';
 import { TailoredResumePanel } from '@/components/dashboard/TailoredResumePanel';
 
 export interface ResumeDetail {
@@ -40,6 +43,9 @@ export interface ResumeDetail {
   // The AI rewrite, in the markdown described in lib/rewrite.ts.
   tailoredContent?: string;
   tailoredChanges?: string[];
+  coverLetter?: string;
+  // Key terms from the job description; missing on results saved before the checklist existed.
+  keywords?: JobKeyword[];
   isVerified?: boolean;
   isLoading?: boolean;
   // True once the record is stored in the user's account.
@@ -56,6 +62,8 @@ interface ResumeDetailModalProps {
   onClose: () => void;
   onSaveJobDescription?: (resumeId: string, updatedJd: string) => Promise<void>;
   onRewrite?: (resumeId: string) => Promise<void>;
+  onWriteCoverLetter?: (resumeId: string) => Promise<void>;
+  onSaveCoverLetter?: (resumeId: string, coverLetter: string) => Promise<void>;
   onDelete?: (resumeId: string) => Promise<void>;
 }
 
@@ -128,6 +136,8 @@ export function ResumeDetailModal({
   onClose,
   onSaveJobDescription,
   onRewrite,
+  onWriteCoverLetter,
+  onSaveCoverLetter,
   onDelete,
 }: ResumeDetailModalProps) {
   const [editableJd, setEditableJd] = useState('');
@@ -183,13 +193,12 @@ export function ResumeDetailModal({
     }
   };
 
-  const handleRewrite = async () => {
-    if (!onRewrite) return;
-    // The rewrite uses the stored job description, so store any unsaved edits first.
+  // The AI reads the stored job description, so store any unsaved edits before it runs.
+  const withCurrentJd = (generate: (resumeId: string) => Promise<void>) => async () => {
     if (onSaveJobDescription && editableJd !== resume.jobDescription) {
       await onSaveJobDescription(resume.id, editableJd);
     }
-    await onRewrite(resume.id);
+    await generate(resume.id);
   };
 
   const deleteState = deletion?.id === resume.id ? deletion.state : null;
@@ -386,8 +395,29 @@ export function ResumeDetailModal({
                 </div>
               ) : (
                 <>
+                  {!!resume.keywords?.length && (
+                    <KeywordChecklist
+                      keywords={resume.keywords}
+                      resumeText={resume.resumeContent}
+                      tailoredText={resume.tailoredContent}
+                    />
+                  )}
+
                   {onRewrite && resume.isSaved && (
-                    <TailoredResumePanel key={resume.id} resume={resume} onRewrite={handleRewrite} />
+                    <TailoredResumePanel
+                      key={`tailored-${resume.id}`}
+                      resume={resume}
+                      onRewrite={withCurrentJd(onRewrite)}
+                    />
+                  )}
+
+                  {onWriteCoverLetter && onSaveCoverLetter && resume.isSaved && (
+                    <CoverLetterPanel
+                      key={`letter-${resume.id}`}
+                      resume={resume}
+                      onGenerate={withCurrentJd(onWriteCoverLetter)}
+                      onSave={(letter) => onSaveCoverLetter(resume.id, letter)}
+                    />
                   )}
 
                   {/* Detailed AI Analysis Markdown View */}

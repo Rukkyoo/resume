@@ -102,10 +102,15 @@ export default function DashboardPage() {
     );
   };
 
-  const handleRewrite = async (resumeId: string) => {
-    const updated = withLocalDate(await resumesApi<ResumeDetail>(`/${resumeId}/rewrite`, 'POST'));
+  const generate = async (resumeId: string, document: 'rewrite' | 'cover-letter') => {
+    const updated = withLocalDate(await resumesApi<ResumeDetail>(`/${resumeId}/${document}`, 'POST'));
     setResumes((prev) => prev.map((r) => (r.id === resumeId ? updated : r)));
     return updated;
+  };
+
+  const handleSaveCoverLetter = async (resumeId: string, coverLetter: string) => {
+    await resumesApi(`/${resumeId}`, 'PATCH', { coverLetter });
+    setResumes((prev) => prev.map((r) => (r.id === resumeId ? { ...r, coverLetter } : r)));
   };
 
   const handleDelete = async (resumeId: string) => {
@@ -359,7 +364,9 @@ export default function DashboardPage() {
             <TailorResumeCard
               onTailorSuccess={handleTailorSuccess}
               onSaveJobDescription={handleSaveJobDescription}
-              onRewrite={handleRewrite}
+              onRewrite={(id) => generate(id, 'rewrite')}
+              onWriteCoverLetter={(id) => generate(id, 'cover-letter')}
+              onSaveCoverLetter={handleSaveCoverLetter}
               onDelete={handleDelete}
             />
 
@@ -387,8 +394,12 @@ export default function DashboardPage() {
         onClose={() => setSelectedResumeId(null)}
         onSaveJobDescription={handleSaveJobDescription}
         onRewrite={async (id) => {
-          await handleRewrite(id);
+          await generate(id, 'rewrite');
         }}
+        onWriteCoverLetter={async (id) => {
+          await generate(id, 'cover-letter');
+        }}
+        onSaveCoverLetter={handleSaveCoverLetter}
         onDelete={handleDelete}
       />
     </div>

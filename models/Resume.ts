@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb';
+import type { JobKeyword } from '@/lib/keywords';
 
 export interface ResumeRecommendation {
   id: string;
@@ -17,6 +18,8 @@ export interface ResumeDocument {
   jobDescription?: string;
   tailoredContent?: string;
   tailoredChanges?: string[];
+  coverLetter?: string;
+  keywords?: JobKeyword[];
   atsScore?: number;
   analysis?: string;
   recommendations?: ResumeRecommendation[];

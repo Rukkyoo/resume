@@ -4,7 +4,7 @@ export interface TextRun {
 }
 
 export interface ResumeBlock {
-  type: 'name' | 'section' | 'entry' | 'bullet' | 'text';
+  type: 'name' | 'section' | 'entry' | 'bullet' | 'text' | 'paragraph';
   runs: TextRun[];
 }
 
@@ -41,6 +41,20 @@ export function parseResumeMarkdown(markdown: string): ResumeBlock[] {
     }
   }
   return blocks;
+}
+
+// Splits a plain-text letter into lines; the last line of each paragraph is a "paragraph" block with space after it.
+export function parseLetter(letter: string): ResumeBlock[] {
+  return letter
+    .trim()
+    .split(/\r?\n\s*\n/)
+    .flatMap((paragraph) => {
+      const lines = paragraph.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return lines.map((text, i): ResumeBlock => ({
+        type: i === lines.length - 1 ? 'paragraph' : 'text',
+        runs: [{ text, bold: false }],
+      }));
+    });
 }
 
 function numbersIn(text: string): string[] {

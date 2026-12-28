@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions, getSessionUserId } from '@/lib/auth';
-import { deleteResume, updateResumeJobDescription } from '@/lib/db/resumes';
+import { deleteResume, ResumeUpdate, updateResume } from '@/lib/db/resumes';
 import { MAX_AI_TEXT_LENGTH } from '@/lib/resumePayload';
 
 export const dynamic = 'force-dynamic';
@@ -18,16 +18,23 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json().catch(() => null);
-    const jobDescription = body?.jobDescription;
-    if (typeof jobDescription !== 'string' || jobDescription.length > MAX_AI_TEXT_LENGTH) {
-      return NextResponse.json({ error: 'Invalid job description' }, { status: 400 });
+    const update: ResumeUpdate = {};
+    for (const field of ['jobDescription', 'coverLetter'] as const) {
+      const value = body?.[field];
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || value.length > MAX_AI_TEXT_LENGTH) {
+        return NextResponse.json({ error: 'The text is missing or too long' }, { status: 400 });
+      }
+      update[field] = value;
+    }
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
     }
 
-    const updated = await updateResumeJobDescription(id, userId, jobDescription);
-    if (!updated) {
+    if (!(await updateResume(id, userId, update))) {
       return NextResponse.json({ error: 'Résumé not found' }, { status: 404 });
     }
-    return NextResponse.json({ data: { id, jobDescription } });
+    return NextResponse.json({ data: { id, ...update } });
   } catch (error) {
     console.error('Failed to update resume:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

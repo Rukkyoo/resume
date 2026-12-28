@@ -31,32 +31,21 @@ export async function createResume(resumeData: Omit<ResumeDocument, '_id' | 'cre
   return { ...newResume, _id: result.insertedId };
 }
 
-export async function updateResumeJobDescription(
-  id: string,
-  userId: string,
-  jobDescription: string
-): Promise<boolean> {
-  if (!ObjectId.isValid(id)) return false;
-  const collection = await getResumesCollection();
-  const result = await collection.updateOne(
-    { _id: new ObjectId(id), userId },
-    { $set: { jobDescription, updatedAt: new Date() } }
-  );
-  return result.matchedCount === 1;
-}
+export type ResumeUpdate = Partial<
+  Pick<ResumeDocument, 'jobDescription' | 'tailoredContent' | 'tailoredChanges' | 'coverLetter' | 'status'>
+>;
 
-// Stores the AI rewrite and returns the updated record, or null if it no longer exists.
-export async function saveTailoredResume(
+// Returns the updated record, or null if the user has no such resume.
+export async function updateResume(
   id: string,
   userId: string,
-  tailoredContent: string,
-  tailoredChanges: string[]
+  update: ResumeUpdate
 ): Promise<ResumeDocument | null> {
   if (!ObjectId.isValid(id)) return null;
   const collection = await getResumesCollection();
   return collection.findOneAndUpdate(
     { _id: new ObjectId(id), userId },
-    { $set: { tailoredContent, tailoredChanges, status: 'tailored', updatedAt: new Date() } },
+    { $set: { ...update, updatedAt: new Date() } },
     { returnDocument: 'after' }
   );
 }
@@ -75,6 +64,8 @@ export function toResumeDetail(doc: ResumeDocument): ResumeDetail {
     aiAnalysis: doc.analysis ?? '',
     tailoredContent: doc.tailoredContent,
     tailoredChanges: doc.tailoredChanges,
+    coverLetter: doc.coverLetter,
+    keywords: doc.keywords,
     isVerified: true,
     isSaved: true,
   };

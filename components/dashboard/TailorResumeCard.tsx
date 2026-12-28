@@ -31,11 +31,21 @@ interface TailorResumeCardProps {
   onSaveJobDescription?: (resumeId: string, updatedJd: string) => Promise<void>;
   // Rewrites a stored resume and returns the updated record.
   onRewrite?: (resumeId: string) => Promise<ResumeDetail>;
+  onWriteCoverLetter?: (resumeId: string) => Promise<ResumeDetail>;
+  onSaveCoverLetter?: (resumeId: string, coverLetter: string) => Promise<void>;
   onDelete?: (resumeId: string) => Promise<void>;
   className?: string;
 }
 
-export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewrite, onDelete, className }: TailorResumeCardProps) {
+export function TailorResumeCard({
+  onTailorSuccess,
+  onSaveJobDescription,
+  onRewrite,
+  onWriteCoverLetter,
+  onSaveCoverLetter,
+  onDelete,
+  className,
+}: TailorResumeCardProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [cvText, setCvText] = useState<string>('');
@@ -113,6 +123,15 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
     updateOpenResume(id, await onRewrite(id));
   });
 
+  const handleWriteCoverLetter = onWriteCoverLetter && (async (id: string) => {
+    updateOpenResume(id, await onWriteCoverLetter(id));
+  });
+
+  const handleSaveCoverLetter = onSaveCoverLetter && (async (id: string, coverLetter: string) => {
+    await onSaveCoverLetter(id, coverLetter);
+    updateOpenResume(id, { coverLetter });
+  });
+
   const handleDelete = onDelete && (async (id: string) => {
     await onDelete(id);
     closeModal();
@@ -166,6 +185,7 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
         score: aiResult.score ?? null,
         aiRecommendations: aiResult.recommendations || [],
         aiAnalysis: aiResult.analysis || '',
+        keywords: aiResult.keywords || [],
         isVerified: aiResult.isVerified ?? !!session,
         isLoading: false,
       };
@@ -370,6 +390,8 @@ export function TailorResumeCard({ onTailorSuccess, onSaveJobDescription, onRewr
         onClose={closeModal}
         onSaveJobDescription={handleSaveJd}
         onRewrite={handleRewrite}
+        onWriteCoverLetter={handleWriteCoverLetter}
+        onSaveCoverLetter={handleSaveCoverLetter}
         onDelete={handleDelete}
       />
     </Card>

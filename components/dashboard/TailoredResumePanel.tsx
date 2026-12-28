@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, Download, Loader2, Wand2 } from 'lucide-react';
+import { AlertCircle, Loader2, Wand2 } from 'lucide-react';
+import { ExportButtons, ExportFormat } from '@/components/dashboard/ExportButtons';
 import type { ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
 import { downloadResume } from '@/lib/exportResume';
 import { findNewNumbers, parseResumeMarkdown, ResumeBlock } from '@/lib/resumeMarkdown';
@@ -12,6 +13,7 @@ const BLOCK_STYLES: Record<ResumeBlock['type'], string> = {
   entry: 'font-bold pt-1.5',
   bullet: 'pl-4 relative before:content-["•"] before:absolute before:left-1 before:text-[#e63946]',
   text: '',
+  paragraph: '',
 };
 
 function ResumePreview({ markdown }: { markdown: string }) {
@@ -33,11 +35,11 @@ interface TailoredResumePanelProps {
 }
 
 export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelProps) {
-  const [busy, setBusy] = useState<'rewrite' | 'pdf' | 'docx' | null>(null);
+  const [busy, setBusy] = useState<'rewrite' | ExportFormat | null>(null);
   const [error, setError] = useState('');
   const tailored = resume.tailoredContent;
 
-  const run = async (action: 'rewrite' | 'pdf' | 'docx') => {
+  const run = async (action: 'rewrite' | ExportFormat) => {
     setBusy(action);
     setError('');
     try {
@@ -70,22 +72,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tailored &&
-            (['pdf', 'docx'] as const).map((format) => (
-              <button
-                key={format}
-                onClick={() => run(format)}
-                disabled={busy !== null}
-                className="btn btn-secondary text-xs py-1 px-2.5 gap-1"
-              >
-                {busy === format ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Download className="w-3.5 h-3.5" />
-                )}
-                {format.toUpperCase()}
-              </button>
-            ))}
+          {tailored && <ExportButtons busy={busy} onExport={run} documentName="tailored résumé" />}
           <button
             onClick={() => run('rewrite')}
             disabled={busy !== null}

@@ -20,7 +20,7 @@ const features = [
     icon: <FaRobot />,
     title: 'AI Suggestions',
     description:
-      'Get your strengths, gaps and missing keywords, then a rewrite you can download as PDF or DOCX.',
+      'See your strengths, gaps and missing keywords, then get a rewrite and a cover letter to download as PDF or DOCX.',
   },
   {
     icon: <GiPadlock />,

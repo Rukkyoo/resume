@@ -1,5 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { hasKeyword, JobKeyword, parseKeywords } from "@/lib/keywords";
 
 const googleProvider = createGoogleGenerativeAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
@@ -16,6 +17,7 @@ export interface AIAnalysisResult {
   score: number;
   analysis: string;
   recommendations: AIRecommendation[];
+  keywords: JobKeyword[];
   isVerified: boolean;
 }
 
@@ -62,6 +64,7 @@ export function parseAnalysis(responseText: string): Omit<AIAnalysisResult, 'isV
   return {
     score: Math.round(Math.min(100, Math.max(0, score))),
     analysis: json.analysis,
+    keywords: parseKeywords(json.keywords),
     recommendations: recommendations.map((rec, index) => ({
       id: String(index + 1),
       category: String(rec.category || 'General'),
@@ -96,8 +99,15 @@ Respond in strictly valid JSON format with this structure:
       "text": "<Concise, actionable advice>",
       "type": "<one of 'strength', 'improvement', or 'keyword'>"
     }
+  ],
+  "keywords": [
+    { "term": "<term as written in the job description>", "aliases": ["<other common spelling or abbreviation>"] }
   ]
 }
+For "keywords", list up to 20 of the most important skills, tools, methods and named qualifications an employer would search for.
+Leave out job titles, years of experience, team sizes and whole phrases about duties, because a word search cannot check them.
+Copy each term exactly from the job description, 1 to 4 words each, whether or not the CV has it. Skip generic words such as "team" or "motivated".
+Give aliases only for the same thing (for example "JS" for "JavaScript"), never for related skills or everyday words such as "Next" for "Next.js".
 Score honestly across the full 0-100 range:
 - 0-20: unrelated background, or a mandatory qualification is missing
 - 21-50: some transferable skills, but most requirements are not met
@@ -107,13 +117,15 @@ Only credit skills and experience that appear in the CV text.
 When writing in English, always spell the word "résumé" with its accents.
 Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
 
-  const { score, analysis, recommendations } = await generateFromModels(systemPrompt, parseAnalysis);
+  const { score, analysis, recommendations, keywords } = await generateFromModels(systemPrompt, parseAnalysis);
 
   if (isUserLoggedIn) {
     return {
       score,
       analysis,
       recommendations,
+      // Drop any term the AI made up instead of copying from the job description.
+      keywords: keywords.filter((keyword) => hasKeyword(jobDescription, keyword)),
       isVerified: true,
     };
   } else {
@@ -122,6 +134,7 @@ Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
       score,
       analysis: analysis.length > 220 ? analysis.slice(0, 220) + "..." : analysis,
       recommendations: recommendations.slice(0, 1),
+      keywords: [],
       isVerified: false,
     };
   }

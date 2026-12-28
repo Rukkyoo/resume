@@ -1,6 +1,6 @@
 # AI Resume Tailor (Rez)
 
-An enterprise-grade, AI-powered application designed to analyze candidate resumes against job descriptions, calculate ATS match compatibility scores, and deliver actionable suggestions for job seekers.
+A web app that compares a resume with a job description, shows what matches and what is missing, and uses AI to draft a tailored resume and cover letter from the candidate's own experience.
 
 ---
 
@@ -8,7 +8,7 @@ An enterprise-grade, AI-powered application designed to analyze candidate resume
 
 Job seekers often apply to multiple jobs, each requiring a customized resume. Manually editing a resume for every application is repetitive, time-consuming, and increases the risk of overlooking important keywords that Applicant Tracking Systems (ATS) use to filter candidates.
 
-AI Resume Tailor solves this problem by giving job seekers immediate, data-driven feedback. By processing raw resume text alongside target job descriptions, the application highlights key skill alignments, flags missing industry terminology, and computes an objective compatibility score in seconds.
+AI Resume Tailor gives job seekers specific feedback for each job. It estimates how well a resume fits, lists the key terms that are present or missing, and drafts a tailored resume and cover letter to review and download.
 
 ---
 
@@ -22,7 +22,7 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 |  Next.js 16 (React 19) + Framer Motion + Lightswind + Tailwind CSS   |
 +-----------------------------------++----------------------------------+
                                     ||
-                                    || Client-side PDF Parsing (pdfjs-dist)
+                                    || Client-side file parsing and PDF/DOCX export
                                     \/
 +-----------------------------------------------------------------------+
 |                           Application Layer                           |
@@ -34,16 +34,17 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 +-----------------------------------+  +--------------------------------+
 |             AI Layer              |  |         Database Layer         |
 |  Vercel AI SDK + Google Gemini    |  |  MongoDB Atlas Driver          |
-|  (@ai-sdk/google)                 |  |  User & Resume Persistence     |
+|  (@ai-sdk/google)                 |  |  Saved Resumes & Usage Limits  |
 +-----------------------------------+  +--------------------------------+
 ```
 
 ### Architectural Principles
 
-1. **Client-Side Document Processing**: PDF parsing is executed dynamically in the browser via `pdfjs-dist`. Raw binary files are processed locally, extracting textual content before hitting server endpoints. This enhances privacy, reduces payload size, and eliminates server-side storage overhead for raw documents.
+1. **Client-Side Document Processing**: PDF, DOCX and TXT files are read in the browser, so the file itself is never uploaded. Only the extracted text is sent to the server and on to Google Gemini. PDF and DOCX downloads are also created in the browser.
 2. **Unified Component System**: A centralized form component (`TailorResumeCard`) is shared between public landing pages and authenticated user dashboards, providing uniform form validation, upload handling, state synchronization, and modal feedback.
-3. **Tiered Access Control**: Unauthenticated guests receive a score snippet and basic summary. Authenticated users (via Google OAuth) receive full analytical breakdowns, keyword recommendations, and long-term storage of tailored iterations.
-4. **Lazy Database Connections**: Database clients lazy-initialize connections at runtime rather than module load time, guaranteeing zero build-time connection failures during static generation pipelines.
+3. **Tiered Access Control**: Guests get a match score and a short preview. Users signed in with Google get the full analysis, keyword checklist, resume rewrite, cover letter and saved history. Every saved record is readable only by its owner.
+4. **Lazy Database Connections**: The database connection opens on first use, so builds do not need a database, and a failed connection is retried on the next request.
+5. **Checks Outside the AI**: The AI picks the key terms, but plain code decides whether the resume contains them. Numbers in AI drafts that do not appear in the source text are flagged for review.
 
 ---
 
@@ -66,20 +67,31 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 
 ### Authentication & Storage
 - **NextAuth.js v4**: OAuth 2.0 authentication supporting Google Provider.
-- **MongoDB Atlas Native Driver**: Enterprise Document Database integration for user profiles and saved resume tailoring records.
+- **MongoDB Node.js Driver**: Stores saved resumes with their analyses, rewrites and cover letters, plus daily AI usage counts.
+
+### Documents
+- **pdfjs-dist** and **mammoth**: Read text from PDF and DOCX files.
+- **pdfmake** and **docx**: Create PDF and DOCX downloads.
 
 ---
 
 ## Key Features
 
-- **Instant Parsing**: Client-side extraction for `.pdf`, `.docx` and `.txt` files up to 5 MB.
-- **ATS Match Scoring**: Algorithmic assessment yielding a 0-100 compatibility percentage.
-- **Tailored Rewrite**: Rewrites a saved resume for the target job, with a before and after view, using only the candidate's own experience.
-- **Export**: Downloads the tailored resume as PDF or DOCX.
-- **Daily AI Limits**: 10 AI requests a day per account and 3 per guest by default.
-- **Actionable Breakdown**: Structured feedback categories for strengths, areas of improvement, and missing keywords.
-- **Interactive Editing**: In-modal editing of target job descriptions with live change tracking.
-- **Authentication Gating**: Automated session evaluation ensuring premium insights are reserved for registered users.
+| Feature | Guests | Signed in |
+| --- | --- | --- |
+| Read `.pdf`, `.docx` and `.txt` files up to 5 MB | Yes | Yes |
+| Match score from 0 to 100 (an AI estimate, not an employer's ATS score) | Yes | Yes |
+| Strengths, improvements and missing keywords | Preview | Full |
+| Keyword checklist: key job terms found in or missing from the resume | No | Yes |
+| Tailored resume with a before and after view | No | Yes |
+| Cover letter that can be edited and saved | No | Yes |
+| PDF and DOCX downloads | No | Yes |
+| Saved history: reopen, edit the job description, delete | No | Yes |
+| AI requests per day (default) | 3 | 10 |
+
+Each analysis, rewrite and cover letter counts as one AI request. Failed requests are not counted.
+
+The AI is instructed to use only facts from the original resume, but it can still make mistakes. Always review a draft before sending it.
 
 ---
 
@@ -138,6 +150,20 @@ Ensure the following tools are installed locally:
 
 ---
 
+## API Routes
+
+| Route | Method | Purpose |
+| --- | --- | --- |
+| `/api/chat` | POST | Analyze a resume against a job description |
+| `/api/resumes` | GET, POST | List or save the user's analyses |
+| `/api/resumes/[id]` | PATCH, DELETE | Edit the job description or cover letter, or delete the record |
+| `/api/resumes/[id]/rewrite` | POST | Generate the tailored resume |
+| `/api/resumes/[id]/cover-letter` | POST | Generate the cover letter |
+
+All `/api/resumes` routes require sign-in.
+
+---
+
 ## Production Build & Deployment
 
 To verify and construct the optimized production bundle:
@@ -153,3 +179,13 @@ pnpm start
 ```
 
 When deploying to Vercel or similar serverless platforms, ensure all environment variables listed in `.env.local` are configured within your deployment project settings.
+
+`AUTH_SECRET` is required in production: sign-in does not work without it.
+
+---
+
+## Troubleshooting
+
+- **`querySrv ENOTFOUND` or resumes not loading**: The MongoDB cluster may be paused or its address may have changed. Check it in MongoDB Atlas.
+- **"Analysis failed"**: The Gemini API may be overloaded or its daily quota used up. The free plan has a low daily limit that is shared by all users of the app.
+- **`Expected workStore to be initialized` during a build on Windows**: The terminal path starts with a lowercase drive letter. Run `cd` to the same folder with an uppercase one (`C:\...`) and build again.

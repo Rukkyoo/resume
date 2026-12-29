@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useForm } from 'react-hook-form';
 import { CgNotes } from 'react-icons/cg';
 import { FileText, X, Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { clearExtensionHandoff, ExtensionHandoff, requestExtensionHandoff } from '@/lib/extensionHandoff';
 import { extractCVText } from '@/lib/extractCVText';
 import { Card } from '@/components/lightswind/card';
 import { ResumeDetailModal, ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
@@ -144,6 +145,17 @@ export function TailorResumeCard({
     setCvText(resume.resumeContent);
   };
 
+  const fillFromExtension = useEffectEvent(({ jobDescription, file }: ExtensionHandoff) => {
+    form.setValue('jobDescription', jobDescription);
+    if (file) handleFileSelect(file);
+  });
+
+  const startsWithSavedResume = initialSavedResume !== null;
+  useEffect(() => {
+    if (startsWithSavedResume) return;
+    return requestExtensionHandoff((handoff) => fillFromExtension(handoff));
+  }, [startsWithSavedResume]);
+
   const closeModal = () => {
     setIsModalOpen(false);
     setResumeDetail(null);
@@ -198,6 +210,7 @@ export function TailorResumeCard({
     }
     setFormError('');
     setIsSubmitting(true);
+    clearExtensionHandoff();
 
     const initialDetail: ResumeDetail = {
       id: 'tailored-' + Date.now(),

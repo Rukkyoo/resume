@@ -83,7 +83,9 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 | Match score from 0 to 100 (an AI estimate, not an employer's ATS score) | Yes | Yes |
 | Strengths, improvements and missing keywords | Preview | Full |
 | Keyword checklist: key job terms found in or missing from the resume | No | Yes |
-| Tailored resume with a before and after view | No | Yes |
+| Tailored resume that can be edited and saved | No | Yes |
+| Before and after view that highlights removed and new wording | No | Yes |
+| Reuse a saved resume for another job without uploading it again | No | Yes |
 | Cover letter that can be edited and saved | No | Yes |
 | PDF and DOCX downloads | No | Yes |
 | Saved history: reopen, edit the job description, delete | No | Yes |
@@ -156,7 +158,7 @@ Ensure the following tools are installed locally:
 | --- | --- | --- |
 | `/api/chat` | POST | Analyze a resume against a job description |
 | `/api/resumes` | GET, POST | List or save the user's analyses |
-| `/api/resumes/[id]` | PATCH, DELETE | Edit the job description or cover letter, or delete the record |
+| `/api/resumes/[id]` | PATCH, DELETE | Edit the job description, tailored resume or cover letter, or delete the record |
 | `/api/resumes/[id]/rewrite` | POST | Generate the tailored resume |
 | `/api/resumes/[id]/cover-letter` | POST | Generate the cover letter |
 

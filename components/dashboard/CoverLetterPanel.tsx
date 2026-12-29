@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, Check, Copy, Loader2, Mail, Save } from 'lucide-react';
 import { ExportButtons, ExportFormat } from '@/components/dashboard/ExportButtons';
 import type { ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
@@ -12,14 +12,22 @@ interface CoverLetterPanelProps {
   // Writes a letter for the current job description and stores it.
   onGenerate: () => Promise<void>;
   onSave: (coverLetter: string) => Promise<void>;
+  // Reports whether there are edits that would be lost by closing.
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function CoverLetterPanel({ resume, onGenerate, onSave }: CoverLetterPanelProps) {
+export function CoverLetterPanel({ resume, onGenerate, onSave, onDirtyChange }: CoverLetterPanelProps) {
   const [busy, setBusy] = useState<'generate' | 'save' | ExportFormat | null>(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   // Unsaved edits, or null while the text matches the stored letter.
   const [draft, setDraft] = useState<string | null>(null);
+
+  const isDirty = draft !== null;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const letter = draft ?? resume.coverLetter ?? '';
   const hasLetter = !!resume.coverLetter;
@@ -118,7 +126,7 @@ export function CoverLetterPanel({ resume, onGenerate, onSave }: CoverLetterPane
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               onClick={() => run('save')}
-              disabled={busy !== null || draft === null || !letter.trim()}
+              disabled={busy !== null || !isDirty || !letter.trim()}
               className="btn btn-secondary text-xs py-1 px-2.5 gap-1 disabled:opacity-50"
             >
               {busy === 'save' ? (
@@ -132,7 +140,7 @@ export function CoverLetterPanel({ resume, onGenerate, onSave }: CoverLetterPane
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy Letter'}
             </button>
-            {draft !== null && (
+            {isDirty && (
               <span className="text-xs font-medium text-[#457b9d]">You have unsaved edits.</span>
             )}
           </div>

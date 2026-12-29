@@ -1,35 +1,79 @@
-import { FiTarget } from "react-icons/fi";
-import { FaRobot } from "react-icons/fa";
-import { FaBoltLightning } from "react-icons/fa6";
-import { GiPadlock } from "react-icons/gi";
+import {
+  Download,
+  FileStack,
+  GitCompare,
+  ListChecks,
+  Lock,
+  Mail,
+  Pencil,
+  Sparkles,
+  Target,
+  Wand2,
+} from 'lucide-react';
 
 const features = [
   {
-    icon: <FiTarget />,
-    title: 'Job Targeting',
-    description:
-      'Compares the requirements in a job description with the experience in your résumé.',
-  },
-  {
-    icon: <FaBoltLightning />,
+    icon: Target,
     title: 'Match Score',
     description:
       'An AI estimate from 0 to 100 of how well your résumé fits the job. It is a guide, not a guarantee.',
   },
   {
-    icon: <FaRobot />,
+    icon: Sparkles,
     title: 'AI Suggestions',
     description:
-      'See your strengths, gaps and missing keywords, then get a rewrite and a cover letter to download as PDF or DOCX.',
+      'See your strengths, your gaps and what to improve for this job. Guests see a preview.',
   },
   {
-    icon: <GiPadlock />,
-    title: 'Your Data',
+    icon: ListChecks,
+    title: 'Keyword Checklist',
     description:
-      'Your file is read in your browser. Its text is sent to Google Gemini for analysis, and saved only if you are signed in.',
+      'See which key terms from the job description are in your résumé and which are missing.',
+    needsAccount: true,
+  },
+  {
+    icon: Wand2,
+    title: 'Tailored Résumé',
+    description:
+      'Get your résumé rewritten for the job. The AI is told to use only your own experience.',
+    needsAccount: true,
+  },
+  {
+    icon: GitCompare,
+    title: 'Before and After',
+    description:
+      'Compare both versions side by side, with removed and new wording highlighted.',
+    needsAccount: true,
+  },
+  {
+    icon: Pencil,
+    title: 'Built-in Editor',
+    description:
+      'Change the wording of your tailored résumé with a live preview, then save it.',
+    needsAccount: true,
+  },
+  {
+    icon: Mail,
+    title: 'Cover Letter',
+    description:
+      'Get a cover letter for the job, based on your résumé, that you can edit and copy.',
+    needsAccount: true,
+  },
+  {
+    icon: Download,
+    title: 'PDF and Word Downloads',
+    description:
+      'Download your tailored résumé and cover letter as PDF or DOCX files.',
+    needsAccount: true,
+  },
+  {
+    icon: FileStack,
+    title: 'Saved Résumés',
+    description:
+      'Come back to earlier results, or tailor a saved résumé to another job without uploading it again.',
+    needsAccount: true,
   },
 ];
-
 
 export function FeaturesSection() {
   return (
@@ -56,9 +100,10 @@ export function FeaturesSection() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {features.map((feature) => (
             <div key={feature.title} className="card-surface p-6 flex flex-col gap-3">
-              <span className="text-2xl" role="img" aria-hidden>
-                {feature.icon}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <feature.icon className="w-6 h-6" aria-hidden />
+                {feature.needsAccount && <span className="badge badge-success">Free account</span>}
+              </div>
               <h3
                 className="font-semibold"
                 style={{
@@ -75,6 +120,17 @@ export function FeaturesSection() {
             </div>
           ))}
         </div>
+
+        <p
+          className="mt-10 mx-auto flex items-start justify-center gap-2 text-body-md"
+          style={{ color: 'var(--color-text-muted)', maxWidth: '640px' }}
+        >
+          <Lock className="w-4 h-4 mt-1 shrink-0" aria-hidden />
+          <span>
+            Your file is read in your browser. Its text is sent to Google Gemini for analysis, and saved
+            only if you are signed in.
+          </span>
+        </p>
       </div>
     </section>
   );

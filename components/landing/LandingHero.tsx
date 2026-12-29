@@ -131,7 +131,7 @@ export function LandingHero() {
               >
                 generates
               </motion.span>{' '}
-              a tailored résumé in seconds.
+              a tailored résumé and cover letter.
             </p>
 
             {/* CTA row */}

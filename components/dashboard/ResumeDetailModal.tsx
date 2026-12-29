@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -17,6 +17,7 @@ import {
   Copy,
   Lock,
   Loader2,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import type { JobKeyword } from '@/lib/keywords';
@@ -64,6 +65,9 @@ interface ResumeDetailModalProps {
   onRewrite?: (resumeId: string) => Promise<void>;
   onWriteCoverLetter?: (resumeId: string) => Promise<void>;
   onSaveCoverLetter?: (resumeId: string, coverLetter: string) => Promise<void>;
+  onSaveTailored?: (resumeId: string, tailoredContent: string) => Promise<void>;
+  // Starts a new analysis with this resume and another job.
+  onReuse?: (resume: ResumeDetail) => void;
   onDelete?: (resumeId: string) => Promise<void>;
 }
 
@@ -138,6 +142,8 @@ export function ResumeDetailModal({
   onRewrite,
   onWriteCoverLetter,
   onSaveCoverLetter,
+  onSaveTailored,
+  onReuse,
   onDelete,
 }: ResumeDetailModalProps) {
   const [editableJd, setEditableJd] = useState('');
@@ -145,7 +151,17 @@ export function ResumeDetailModal({
   const [copiedResume, setCopiedResume] = useState(false);
   // Holds the id being deleted, so the prompt never carries over to another resume.
   const [deletion, setDeletion] = useState<{ id: string; state: 'confirm' | 'deleting' | 'error' } | null>(null);
+  // What to do once the user agrees to lose unsaved edits.
+  const [pendingLeave, setPendingLeave] = useState<'close' | 'reuse' | null>(null);
+  const unsavedPanels = useRef(new Set<string>());
   const { data: session } = useSession();
+
+  const markUnsaved = (panel: string, dirty: boolean) => {
+    if (dirty) unsavedPanels.current.add(panel);
+    else unsavedPanels.current.delete(panel);
+  };
+  const markTailoredUnsaved = useCallback((dirty: boolean) => markUnsaved('tailored', dirty), []);
+  const markLetterUnsaved = useCallback((dirty: boolean) => markUnsaved('letter', dirty), []);
 
   const isUserLoggedIn = resume?.isVerified ?? !!session;
 
@@ -217,11 +233,25 @@ export function ResumeDetailModal({
     }
   };
 
-  const handleClose = () => {
+  const leave = (action: 'close' | 'reuse') => {
+    setPendingLeave(null);
     setDeletion(null);
     setSaveState('idle');
-    onClose();
+    if (action === 'reuse') onReuse?.(resume);
+    else onClose();
   };
+
+  const requestLeave = (action: 'close' | 'reuse') => {
+    const hasUnsavedJd = canSaveJd && editableJd !== resume.jobDescription;
+    if (hasUnsavedJd || unsavedPanels.current.size > 0) {
+      setDeletion(null);
+      setPendingLeave(action);
+    } else {
+      leave(action);
+    }
+  };
+
+  const handleClose = () => requestLeave('close');
 
   const handleCopyResume = () => {
     navigator.clipboard.writeText(resume.resumeContent);
@@ -403,11 +433,13 @@ export function ResumeDetailModal({
                     />
                   )}
 
-                  {onRewrite && resume.isSaved && (
+                  {onRewrite && onSaveTailored && resume.isSaved && (
                     <TailoredResumePanel
                       key={`tailored-${resume.id}`}
                       resume={resume}
                       onRewrite={withCurrentJd(onRewrite)}
+                      onSave={(content) => onSaveTailored(resume.id, content)}
+                      onDirtyChange={markTailoredUnsaved}
                     />
                   )}
 
@@ -417,6 +449,7 @@ export function ResumeDetailModal({
                       resume={resume}
                       onGenerate={withCurrentJd(onWriteCoverLetter)}
                       onSave={(letter) => onSaveCoverLetter(resume.id, letter)}
+                      onDirtyChange={markLetterUnsaved}
                     />
                   )}
 
@@ -537,7 +570,18 @@ export function ResumeDetailModal({
 
             {/* Modal Footer */}
             <div className="flex flex-wrap items-center justify-end p-4 border-t-2 border-[#1d3557] bg-[#eaf5e8] gap-3 shrink-0">
-              {onDelete && resume.isSaved && (
+              {pendingLeave && (
+                <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1d3557]">
+                  <span role="alert">You have unsaved edits. Leave without saving them?</span>
+                  <button onClick={() => leave(pendingLeave)} className="btn btn-primary text-xs px-3 py-2">
+                    Discard and Leave
+                  </button>
+                  <button onClick={() => setPendingLeave(null)} className="btn btn-ghost text-xs px-3 py-2">
+                    Keep Editing
+                  </button>
+                </div>
+              )}
+              {!pendingLeave && onDelete && resume.isSaved && (
                 <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1d3557]">
                   {deleteState === null ? (
                     <button
@@ -571,6 +615,15 @@ export function ResumeDetailModal({
                     </>
                   )}
                 </div>
+              )}
+              {!pendingLeave && onReuse && resume.isSaved && resume.resumeContent.trim() && (
+                <button
+                  onClick={() => requestLeave('reuse')}
+                  className="btn btn-secondary text-xs px-3 py-2 gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Tailor to Another Job
+                </button>
               )}
               <button
                 onClick={handleClose}

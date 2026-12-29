@@ -1,50 +1,57 @@
 'use client';
 
-import { useState } from 'react';
-import { AlertCircle, Loader2, Wand2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, Loader2, Pencil, Save, Wand2 } from 'lucide-react';
 import { ExportButtons, ExportFormat } from '@/components/dashboard/ExportButtons';
+import { ResumeComparison, ResumePreview } from '@/components/dashboard/ResumeComparison';
 import type { ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
 import { downloadResume } from '@/lib/exportResume';
-import { findNewNumbers, parseResumeMarkdown, ResumeBlock } from '@/lib/resumeMarkdown';
+import { findNewNumbers } from '@/lib/resumeMarkdown';
 
-const BLOCK_STYLES: Record<ResumeBlock['type'], string> = {
-  name: 'text-base font-bold',
-  section: 'text-sm font-bold pt-3 pb-1 border-b border-[#1d3557]/15',
-  entry: 'font-bold pt-1.5',
-  bullet: 'pl-4 relative before:content-["•"] before:absolute before:left-1 before:text-[#e63946]',
-  text: '',
-  paragraph: '',
-};
-
-function ResumePreview({ markdown }: { markdown: string }) {
-  return (
-    <div className="space-y-1">
-      {parseResumeMarkdown(markdown).map((block, i) => (
-        <p key={i} className={BLOCK_STYLES[block.type]}>
-          {block.runs.map((run, j) => (run.bold ? <strong key={j}>{run.text}</strong> : run.text))}
-        </p>
-      ))}
-    </div>
-  );
-}
+type Action = 'rewrite' | 'save' | ExportFormat;
 
 interface TailoredResumePanelProps {
   resume: ResumeDetail;
   // Rewrites the resume against the current job description and stores the result.
   onRewrite: () => Promise<void>;
+  onSave: (tailoredContent: string) => Promise<void>;
+  // Reports whether there are edits that would be lost by closing.
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelProps) {
-  const [busy, setBusy] = useState<'rewrite' | ExportFormat | null>(null);
+export function TailoredResumePanel({ resume, onRewrite, onSave, onDirtyChange }: TailoredResumePanelProps) {
+  const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState('');
-  const tailored = resume.tailoredContent;
+  const [isEditing, setIsEditing] = useState(false);
+  const [confirmRewrite, setConfirmRewrite] = useState(false);
+  // Unsaved edits, or null while the text matches the stored version.
+  const [draft, setDraft] = useState<string | null>(null);
 
-  const run = async (action: 'rewrite' | ExportFormat) => {
+  const isDirty = draft !== null;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
+
+  const hasTailored = !!resume.tailoredContent;
+  const tailored = draft ?? resume.tailoredContent ?? '';
+
+  const run = async (action: Action) => {
     setBusy(action);
     setError('');
+    setConfirmRewrite(false);
     try {
-      if (action === 'rewrite') await onRewrite();
-      else if (tailored) await downloadResume(tailored, resume.title, action);
+      if (action === 'rewrite') {
+        await onRewrite();
+        setDraft(null);
+        setIsEditing(false);
+      } else if (action === 'save') {
+        await onSave(tailored);
+        setDraft(null);
+        setIsEditing(false);
+      } else {
+        await downloadResume(tailored, resume.title, action);
+      }
     } catch (err) {
       console.error(`Tailored resume: ${action} failed:`, err);
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -53,9 +60,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
     }
   };
 
-  const newNumbers = tailored ? findNewNumbers(resume.resumeContent, tailored) : [];
-  const columnClass =
-    'bg-[#f8fdf6] border border-[#1d3557]/20 rounded-lg p-3.5 text-xs text-[#1d3557] leading-relaxed max-h-[420px] overflow-y-auto';
+  const newNumbers = hasTailored ? findNewNumbers(resume.resumeContent, tailored) : [];
 
   return (
     <section
@@ -72,9 +77,23 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tailored && <ExportButtons busy={busy} onExport={run} documentName="tailored résumé" />}
+          {hasTailored && (
+            <>
+              <ExportButtons busy={busy} onExport={run} documentName="tailored résumé" />
+              {!isEditing && (
+                <button
+                  onClick={() => setIsEditing(true)}
+                  disabled={busy !== null}
+                  className="btn btn-secondary text-xs py-1 px-2.5 gap-1"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit
+                </button>
+              )}
+            </>
+          )}
           <button
-            onClick={() => run('rewrite')}
+            onClick={() => (hasTailored ? setConfirmRewrite(true) : run('rewrite'))}
             disabled={busy !== null}
             className="btn btn-primary text-xs py-1 px-2.5 gap-1"
           >
@@ -83,11 +102,22 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
             ) : (
               <Wand2 className="w-3.5 h-3.5" />
             )}
-            {busy === 'rewrite' ? 'Rewriting…' : tailored ? 'Rewrite Again' : 'Rewrite My Résumé'}
+            {busy === 'rewrite' ? 'Rewriting…' : hasTailored ? 'Rewrite Again' : 'Rewrite My Résumé'}
           </button>
         </div>
       </div>
 
+      {confirmRewrite && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1d3557]">
+          <span role="alert">A new rewrite replaces this version, including any edits you made.</span>
+          <button onClick={() => run('rewrite')} className="btn btn-primary text-xs py-1 px-2.5">
+            Replace It
+          </button>
+          <button onClick={() => setConfirmRewrite(false)} className="btn btn-ghost text-xs py-1 px-2.5">
+            Keep This Version
+          </button>
+        </div>
+      )}
       {busy === 'rewrite' && (
         <p role="status" className="mb-3 text-xs font-medium text-[#457b9d]">
           This can take up to a minute.
@@ -99,7 +129,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
         </p>
       )}
 
-      {tailored ? (
+      {hasTailored ? (
         <>
           <p className="mb-3 flex items-start gap-2 text-xs font-medium text-[#1d3557]">
             <AlertCircle className="w-4 h-4 shrink-0 text-[#e63946]" />
@@ -109,23 +139,66 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
                 ` These numbers are not in your original résumé: ${newNumbers.join(', ')}.`}
             </span>
           </p>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div>
-              <h4 className="mb-2 text-xs font-bold text-[#1d3557]">Before</h4>
-              <div className={`${columnClass} whitespace-pre-wrap`} data-lenis-prevent tabIndex={0}>
-                {resume.resumeContent}
+          {isEditing ? (
+            <>
+              <p id="resume-editing-help" className="mb-3 text-xs text-[#457b9d]">
+                Start a line with <code>##</code> for a section, <code>###</code> for a job or qualification, or{' '}
+                <code>-</code> for a bullet. Put <code>**</code> on both sides of words to make them bold.
+              </p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="min-w-0">
+                  <label htmlFor="tailored-resume-editor" className="mb-2 block text-xs font-bold text-[#1d3557]">
+                    Edit
+                  </label>
+                  <textarea
+                    id="tailored-resume-editor"
+                    aria-describedby="resume-editing-help"
+                    value={tailored}
+                    onChange={(e) =>
+                      setDraft(e.target.value === resume.tailoredContent ? null : e.target.value)
+                    }
+                    readOnly={busy === 'rewrite' || busy === 'save'}
+                    className="block w-full h-[420px] resize-none bg-[#f8fdf6] border border-[#1d3557]/30 focus:border-[#e63946] rounded-lg p-3.5 text-xs font-mono text-[#1d3557] leading-relaxed outline-none"
+                    data-lenis-prevent
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="mb-2 text-xs font-bold text-[#1d3557]">Preview</h4>
+                  <ResumePreview markdown={tailored} />
+                </div>
               </div>
-            </div>
-            <div>
-              <h4 className="mb-2 text-xs font-bold text-[#1d3557]">After</h4>
-              <div className={columnClass} data-lenis-prevent tabIndex={0} data-testid="tailored-resume">
-                <ResumePreview markdown={tailored} />
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => run('save')}
+                  disabled={busy !== null || !isDirty || !tailored.trim()}
+                  className="btn btn-secondary text-xs py-1 px-2.5 gap-1 disabled:opacity-50"
+                >
+                  {busy === 'save' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  Save Résumé
+                </button>
+                <button
+                  onClick={() => {
+                    setDraft(null);
+                    setIsEditing(false);
+                  }}
+                  disabled={busy !== null}
+                  className="btn btn-ghost text-xs py-1 px-2.5"
+                >
+                  {isDirty ? 'Discard Edits' : 'Done'}
+                </button>
+                {isDirty && <span className="text-xs font-medium text-[#457b9d]">You have unsaved edits.</span>}
               </div>
-            </div>
-          </div>
+            </>
+          ) : (
+            <ResumeComparison original={resume.resumeContent} tailored={tailored} />
+          )}
           {!!resume.tailoredChanges?.length && (
             <div className="mt-4 text-xs text-[#1d3557]">
-              <h4 className="mb-1 font-bold">What changed</h4>
+              <h4 className="mb-1 font-bold">What the AI changed</h4>
               <ul className="list-disc pl-5 space-y-1">
                 {resume.tailoredChanges.map((change, i) => (
                   <li key={i}>{change}</li>
@@ -136,7 +209,7 @@ export function TailoredResumePanel({ resume, onRewrite }: TailoredResumePanelPr
         </>
       ) : (
         <p className="text-xs text-[#457b9d] font-medium">
-          You&apos;ll see the before and after side by side, then you can download it as a PDF or Word file.
+          You&apos;ll see what changed side by side, then you can edit it and download it as a PDF or Word file.
         </p>
       )}
     </section>

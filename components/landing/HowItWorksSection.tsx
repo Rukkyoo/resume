@@ -9,13 +9,13 @@ const steps = [
     number: '02',
     label: 'Smart Matching',
     description:
-      'The AI scores the match and points out your strengths, gaps and missing keywords.',
+      'The AI scores the match and points out your strengths, gaps and missing keywords. Sign in to see the full results.',
   },
   {
     number: '03',
-    label: 'Download Ready',
+    label: 'Edit & Download',
     description:
-      'Sign in to get a version rewritten for the role. Check it, then download it as PDF or DOCX.',
+      'Get a tailored résumé and cover letter with a free account. Compare, edit, then download them as PDF or DOCX.',
   },
 ];
 

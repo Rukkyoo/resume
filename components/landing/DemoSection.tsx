@@ -65,10 +65,34 @@ export function DemoSection() {
               <ul className="flex flex-col gap-2 text-body-md" style={{ color: 'var(--color-on-surface)' }}>
                 <li><strong>Strength:</strong> three years of React and TypeScript.</li>
                 <li><strong>Improve:</strong> say how many people used the pages you built.</li>
-                <li><strong>Missing keywords:</strong> Jest, accessibility.</li>
+                <li><strong>Keywords found:</strong> React, TypeScript.</li>
+                <li><strong>Keywords missing:</strong> Jest, accessibility.</li>
               </ul>
               <div className="mt-2 flex gap-2">
                 <span className="badge badge-success">Match score: 68%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom: before and after */}
+          <div className="md:col-span-2 flex flex-col gap-3">
+            <span className="text-label-sm" style={{ color: 'var(--color-on-surface-variant)' }}>
+              Example rewrite, with a free account
+            </span>
+            <div className="grid md:grid-cols-2 gap-4 text-body-md" style={{ color: 'var(--color-on-surface)' }}>
+              <div className="rounded-xl p-4" style={{ background: 'var(--color-surface-container)', border: 'var(--border-ghost)' }}>
+                <strong className="block mb-1">Before</strong>
+                <mark className="rounded-sm bg-[#e63946]/15 text-inherit line-through decoration-[#e63946]/60">
+                  I was responsible for making
+                </mark>{' '}
+                shop pages with React and TypeScript.
+              </div>
+              <div className="rounded-xl p-4" style={{ background: 'var(--color-surface-container)', border: 'var(--border-ghost)' }}>
+                <strong className="block mb-1">After</strong>
+                <mark className="rounded-sm bg-[#a8dadc]/70 text-inherit underline decoration-[#1d3557]/50 underline-offset-2">
+                  Built
+                </mark>{' '}
+                shop pages with React and TypeScript.
               </div>
             </div>
           </div>

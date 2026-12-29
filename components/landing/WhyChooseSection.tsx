@@ -17,7 +17,7 @@ const reasons = [
   {
     icon: <GiPadlock />,
     title: 'Control',
-    description: 'Your saved résumés are visible only in your account, and you can delete them at any time.',
+    description: 'You can edit every draft. Your saved résumés are visible only in your account, and you can delete them at any time.',
   },
   {
     icon: <MdGppGood />,

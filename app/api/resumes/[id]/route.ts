@@ -19,7 +19,7 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json().catch(() => null);
     const update: ResumeUpdate = {};
-    for (const field of ['jobDescription', 'coverLetter'] as const) {
+    for (const field of ['jobDescription', 'tailoredContent', 'coverLetter'] as const) {
       const value = body?.[field];
       if (value === undefined) continue;
       if (typeof value !== 'string' || value.length > MAX_AI_TEXT_LENGTH) {

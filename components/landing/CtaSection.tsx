@@ -26,7 +26,7 @@ export function CtaSection() {
           className="text-body-lg"
           style={{ color: 'rgba(240, 241, 242, 0.7)', maxWidth: '460px' }}
         >
-          Upload your résumé, paste a job description, and see how well they match.
+          Upload your résumé, paste a job description, and get a match score, a tailored résumé and a cover letter.
         </p>
         <div className="flex flex-wrap gap-3 justify-center mt-2">
           <Link

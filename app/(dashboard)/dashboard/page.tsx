@@ -46,6 +46,8 @@ export default function DashboardPage() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedResumeId, setSelectedResumeId] = useState<string | null>(null);
+  // The saved resume to start the Tailor tab with.
+  const [reusedResume, setReusedResume] = useState<ResumeDetail | null>(null);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -111,6 +113,17 @@ export default function DashboardPage() {
   const handleSaveCoverLetter = async (resumeId: string, coverLetter: string) => {
     await resumesApi(`/${resumeId}`, 'PATCH', { coverLetter });
     setResumes((prev) => prev.map((r) => (r.id === resumeId ? { ...r, coverLetter } : r)));
+  };
+
+  const handleSaveTailored = async (resumeId: string, tailoredContent: string) => {
+    await resumesApi(`/${resumeId}`, 'PATCH', { tailoredContent });
+    setResumes((prev) => prev.map((r) => (r.id === resumeId ? { ...r, tailoredContent } : r)));
+  };
+
+  const handleReuse = (resume: ResumeDetail) => {
+    setSelectedResumeId(null);
+    setReusedResume(resume);
+    setActiveTab('tailor');
   };
 
   const handleDelete = async (resumeId: string) => {
@@ -195,7 +208,10 @@ export default function DashboardPage() {
             role="tab"
             id={`tab-${tab.key}`}
             aria-selected={activeTab === tab.key}
-            onClick={() => setActiveTab(tab.key)}
+            onClick={() => {
+              setReusedResume(null);
+              setActiveTab(tab.key);
+            }}
             className="relative flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
             style={{
               color:
@@ -294,6 +310,11 @@ export default function DashboardPage() {
                       >
                         {resume.date} • {resume.fileName}
                       </p>
+                      {resume.jobDescription.trim() && (
+                        <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+                          Job: {resume.jobDescription.trim().split('\n')[0]}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -367,7 +388,10 @@ export default function DashboardPage() {
               onRewrite={(id) => generate(id, 'rewrite')}
               onWriteCoverLetter={(id) => generate(id, 'cover-letter')}
               onSaveCoverLetter={handleSaveCoverLetter}
+              onSaveTailored={handleSaveTailored}
               onDelete={handleDelete}
+              savedResumes={resumes}
+              initialSavedResume={reusedResume}
             />
 
             {/* Quick stats footer */}
@@ -400,6 +424,8 @@ export default function DashboardPage() {
           await generate(id, 'cover-letter');
         }}
         onSaveCoverLetter={handleSaveCoverLetter}
+        onSaveTailored={handleSaveTailored}
+        onReuse={handleReuse}
         onDelete={handleDelete}
       />
     </div>

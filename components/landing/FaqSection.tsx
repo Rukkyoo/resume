@@ -11,6 +11,18 @@ const faqs = [
     q: 'Can I use my existing résumé?',
     a: 'Yes. Upload your existing résumé in PDF, DOCX, or TXT format and ResumeAI will use its text for the analysis and rewrite. Scanned images are not supported.',
   },
+  {
+    q: 'Do I need an account?',
+    a: 'Not for the match score and a preview of the suggestions. A free account adds the full suggestions, keyword checklist, tailored résumé, cover letter, downloads and saved résumés. AI requests are limited each day, and the limit is higher when you are signed in.',
+  },
+  {
+    q: 'Can I change what the AI writes?',
+    a: 'Yes. You can edit both the tailored résumé and the cover letter in the app before you download them. Always check them first, because the AI can make mistakes.',
+  },
+  {
+    q: 'Can I use the same résumé for several jobs?',
+    a: 'Yes. When you are signed in, choose a saved résumé and paste a new job description. Each job gets its own saved result.',
+  },
 ];
 
 

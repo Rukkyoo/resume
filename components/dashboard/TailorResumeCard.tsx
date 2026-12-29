@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useForm } from 'react-hook-form';
 import { CgNotes } from 'react-icons/cg';
@@ -33,7 +33,12 @@ interface TailorResumeCardProps {
   onRewrite?: (resumeId: string) => Promise<ResumeDetail>;
   onWriteCoverLetter?: (resumeId: string) => Promise<ResumeDetail>;
   onSaveCoverLetter?: (resumeId: string, coverLetter: string) => Promise<void>;
+  onSaveTailored?: (resumeId: string, tailoredContent: string) => Promise<void>;
   onDelete?: (resumeId: string) => Promise<void>;
+  // Stored analyses whose resume can be used again, newest first.
+  savedResumes?: ResumeDetail[];
+  // Selected when the card first appears.
+  initialSavedResume?: ResumeDetail | null;
   className?: string;
 }
 
@@ -43,12 +48,17 @@ export function TailorResumeCard({
   onRewrite,
   onWriteCoverLetter,
   onSaveCoverLetter,
+  onSaveTailored,
   onDelete,
+  savedResumes,
+  initialSavedResume = null,
   className,
 }: TailorResumeCardProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [cvText, setCvText] = useState<string>('');
+  // A stored resume picked instead of a file.
+  const [savedResume, setSavedResume] = useState<ResumeDetail | null>(initialSavedResume);
+  const [cvText, setCvText] = useState(initialSavedResume?.resumeContent ?? '');
   const [isReadingFile, setIsReadingFile] = useState(false);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,8 +77,26 @@ export function TailorResumeCard({
     },
   });
 
+  // The same resume is stored once per job, so offer each distinct text only once.
+  const reusableResumes = useMemo(() => {
+    const byText = new Map<string, ResumeDetail>();
+    for (const resume of savedResumes ?? []) {
+      const text = resume.resumeContent.trim();
+      if (text && !byText.has(text)) byText.set(text, resume);
+    }
+    return [...byText.values()];
+  }, [savedResumes]);
+
+  const chosen = selectedFile
+    ? { name: selectedFile.name, detail: `${(selectedFile.size / 1024).toFixed(1)} KB` }
+    : savedResume && {
+        name: savedResume.fileName || savedResume.title,
+        detail: `Saved résumé from ${savedResume.date}`,
+      };
+
   const handleFileSelect = async (file: File) => {
     const selection = ++fileSelectionRef.current;
+    setSavedResume(null);
     setSelectedFile(file);
     setCvText('');
     setFormError('');
@@ -89,6 +117,7 @@ export function TailorResumeCard({
   };
 
   const clearFile = () => {
+    setSavedResume(null);
     setSelectedFile(null);
     setCvText('');
     form.setValue('resumeFile', null);
@@ -97,12 +126,22 @@ export function TailorResumeCard({
     }
   };
 
-  const handleRemoveFile = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const resetFile = () => {
     fileSelectionRef.current++;
     setIsReadingFile(false);
     setFormError('');
     clearFile();
+  };
+
+  const handleRemoveFile = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    resetFile();
+  };
+
+  const selectSavedResume = (resume: ResumeDetail) => {
+    resetFile();
+    setSavedResume(resume);
+    setCvText(resume.resumeContent);
   };
 
   const closeModal = () => {
@@ -132,6 +171,17 @@ export function TailorResumeCard({
     updateOpenResume(id, { coverLetter });
   });
 
+  const handleSaveTailored = onSaveTailored && (async (id: string, tailoredContent: string) => {
+    await onSaveTailored(id, tailoredContent);
+    updateOpenResume(id, { tailoredContent });
+  });
+
+  const handleReuse = (resume: ResumeDetail) => {
+    closeModal();
+    selectSavedResume(resume);
+    form.setValue('jobDescription', '');
+  };
+
   const handleDelete = onDelete && (async (id: string) => {
     await onDelete(id);
     closeModal();
@@ -139,7 +189,7 @@ export function TailorResumeCard({
 
   const onSubmit = async (data: ResumeTailorFormData) => {
     if (!cvText) {
-      setFormError('Please upload your résumé first.');
+      setFormError(reusableResumes.length > 0 ? 'Please upload or choose your résumé first.' : 'Please upload your résumé first.');
       return;
     }
     if (!data.jobDescription.trim()) {
@@ -151,10 +201,10 @@ export function TailorResumeCard({
 
     const initialDetail: ResumeDetail = {
       id: 'tailored-' + Date.now(),
-      title: selectedFile?.name ? `Tailored: ${selectedFile.name.replace(/\.[^/.]+$/, '')}` : 'AI Tailored Résumé',
+      title: chosen ? `Tailored: ${chosen.name.replace(/\.[^/.]+$/, '')}` : 'AI Tailored Résumé',
       date: new Date().toLocaleDateString(),
       score: null,
-      fileName: selectedFile?.name ?? '',
+      fileName: selectedFile?.name ?? savedResume?.fileName ?? '',
       resumeContent: cvText,
       jobDescription: data.jobDescription,
       aiRecommendations: [],
@@ -279,17 +329,17 @@ export function TailorResumeCard({
                       }}
                     />
 
-                    {selectedFile ? (
+                    {chosen ? (
                       <div className="flex items-center gap-3 w-full p-2.5 bg-[#f1faee] rounded-lg border border-[#1d3557] shadow-[2px_2px_0px_#1d3557]">
                         <div className="w-9 h-9 rounded-lg bg-[#e63946]/15 text-[#e63946] flex items-center justify-center shrink-0 border border-[#1d3557]">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="flex flex-col min-w-0 flex-1 text-left">
                           <span className="text-sm font-semibold truncate text-[#1d3557]">
-                            {selectedFile.name}
+                            {chosen.name}
                           </span>
                           <span className="text-xs text-[#457b9d] font-medium">
-                            {(selectedFile.size / 1024).toFixed(1)} KB
+                            {chosen.detail}
                           </span>
                         </div>
                         <button
@@ -324,6 +374,32 @@ export function TailorResumeCard({
               </FormItem>
             )}
           />
+
+          {/* Saved resume picker */}
+          {reusableResumes.length > 0 && (
+            <div className="space-y-1.5 text-left">
+              <label htmlFor="saved-resume" className="text-sm block text-[#1d3557] font-bold tracking-wider">
+                Or use a saved résumé
+              </label>
+              <select
+                id="saved-resume"
+                value={reusableResumes.find((r) => r.resumeContent.trim() === savedResume?.resumeContent.trim())?.id ?? ''}
+                onChange={(e) => {
+                  const resume = reusableResumes.find((r) => r.id === e.target.value);
+                  if (resume) selectSavedResume(resume);
+                  else resetFile();
+                }}
+                className="w-full rounded-lg border border-[#1d3557] bg-[#f8fdf6] px-3 py-2.5 text-sm text-[#1d3557] outline-none focus:border-[#e63946]"
+              >
+                <option value="">Choose a résumé</option>
+                {reusableResumes.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.fileName || r.title} ({r.date})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Job description field */}
           <FormField
@@ -392,6 +468,8 @@ export function TailorResumeCard({
         onRewrite={handleRewrite}
         onWriteCoverLetter={handleWriteCoverLetter}
         onSaveCoverLetter={handleSaveCoverLetter}
+        onSaveTailored={handleSaveTailored}
+        onReuse={handleReuse}
         onDelete={handleDelete}
       />
     </Card>

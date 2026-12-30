@@ -15,7 +15,10 @@ export default function GlobalError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 p-8 text-center">
+    <div
+      className="min-h-dvh flex flex-col items-center justify-center gap-6 p-8 text-center"
+      style={{ background: 'var(--color-surface-container-low)' }}
+    >
       <div className="badge badge-muted mb-2">Something went wrong</div>
       <h1 className="text-headline-md" style={{ color: 'var(--color-on-surface)' }}>
         An unexpected error occurred

@@ -7,7 +7,10 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 p-8 text-center">
+    <div
+      className="min-h-dvh flex flex-col items-center justify-center gap-6 p-8 text-center"
+      style={{ background: 'var(--color-surface-container-low)' }}
+    >
       <span
         className="text-label-sm"
         style={{ color: 'var(--color-primary)' }}

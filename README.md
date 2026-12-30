@@ -88,6 +88,7 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 | Reuse a saved resume for another job without uploading it again | No | Yes |
 | Cover letter that can be edited and saved | No | Yes |
 | Application tracker: status, job link, date applied and notes for each job | No | Yes |
+| Links from PDF and DOCX resumes kept in the tailored version and downloads | No | Yes |
 | PDF and DOCX downloads | No | Yes |
 | Saved history: reopen, edit the job description, delete | No | Yes |
 | AI requests per day (default) | 3 | 10 |

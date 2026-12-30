@@ -1,6 +1,9 @@
+import { splitLinks } from '@/lib/links';
+
 export interface TextRun {
   text: string;
   bold: boolean;
+  link?: string;
 }
 
 export interface ResumeBlock {
@@ -10,13 +13,13 @@ export interface ResumeBlock {
 
 function toRuns(text: string): TextRun[] {
   return text
+    .replace(/\[\*\*([^\]]+)\*\*\](\([^)]*\))/g, '**[$1]$2**')
     .split(/(\*\*.+?\*\*)/)
     .filter(Boolean)
-    .map((part) =>
-      part.length > 4 && part.startsWith('**') && part.endsWith('**')
-        ? { text: part.slice(2, -2), bold: true }
-        : { text: part, bold: false }
-    );
+    .flatMap((part) => {
+      const bold = part.length > 4 && part.startsWith('**') && part.endsWith('**');
+      return splitLinks(bold ? part.slice(2, -2) : part).map((run) => ({ ...run, bold }));
+    });
 }
 
 // Splits a tailored resume into blocks shared by the preview and the PDF and DOCX exports.
@@ -32,7 +35,7 @@ export function parseResumeMarkdown(markdown: string): ResumeBlock[] {
       const level = heading[1].length;
       blocks.push({
         type: level === 1 ? 'name' : level === 2 ? 'section' : 'entry',
-        runs: [{ text: heading[2].replace(/\*\*/g, ''), bold: false }],
+        runs: toRuns(heading[2].replace(/\*\*/g, '')),
       });
     } else if (bullet) {
       blocks.push({ type: 'bullet', runs: toRuns(bullet[1]) });
@@ -52,7 +55,7 @@ export function parseLetter(letter: string): ResumeBlock[] {
       const lines = paragraph.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       return lines.map((text, i): ResumeBlock => ({
         type: i === lines.length - 1 ? 'paragraph' : 'text',
-        runs: [{ text, bold: false }],
+        runs: splitLinks(text).map((run) => ({ ...run, bold: false })),
       }));
     });
 }

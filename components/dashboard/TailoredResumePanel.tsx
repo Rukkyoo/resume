@@ -6,6 +6,7 @@ import { ExportButtons, ExportFormat } from '@/components/dashboard/ExportButton
 import { ResumeComparison, ResumePreview } from '@/components/dashboard/ResumeComparison';
 import type { ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
 import { downloadResume } from '@/lib/exportResume';
+import { findMissingLinks } from '@/lib/links';
 import { findNewNumbers } from '@/lib/resumeMarkdown';
 
 type Action = 'rewrite' | 'save' | ExportFormat;
@@ -61,6 +62,7 @@ export function TailoredResumePanel({ resume, onRewrite, onSave, onDirtyChange }
   };
 
   const newNumbers = hasTailored ? findNewNumbers(resume.resumeContent, tailored) : [];
+  const missingLinks = hasTailored ? findMissingLinks(resume.resumeContent, tailored) : [];
 
   return (
     <section
@@ -137,6 +139,8 @@ export function TailoredResumePanel({ resume, onRewrite, onSave, onDirtyChange }
               Check every detail before you send this.
               {newNumbers.length > 0 &&
                 ` These numbers are not in your original résumé: ${newNumbers.join(', ')}.`}
+              {missingLinks.length > 0 &&
+                ` These links from your original résumé are missing: ${missingLinks.map(({ text }) => text).join(', ')}.`}
             </span>
           </p>
           {isEditing ? (
@@ -144,6 +148,7 @@ export function TailoredResumePanel({ resume, onRewrite, onSave, onDirtyChange }
               <p id="resume-editing-help" className="mb-3 text-xs text-[#457b9d]">
                 Start a line with <code>##</code> for a section, <code>###</code> for a job or qualification, or{' '}
                 <code>-</code> for a bullet. Put <code>**</code> on both sides of words to make them bold.
+                Write a link as <code>[text](https://address)</code>.
               </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="min-w-0">

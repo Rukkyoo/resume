@@ -1,6 +1,8 @@
 import type { Content } from 'pdfmake/interfaces';
 import { parseLetter, parseResumeMarkdown, ResumeBlock } from '@/lib/resumeMarkdown';
 
+const LINK_COLOR = '0563C1';
+
 async function toPdf(blocks: ResumeBlock[], title: string): Promise<Blob> {
   const allText = blocks.flatMap((block) => block.runs.map((run) => run.text)).join('');
   // The PDF font covers these alphabets only; anything else would print as empty boxes.
@@ -15,7 +17,11 @@ async function toPdf(blocks: ResumeBlock[], title: string): Promise<Blob> {
   pdfMake.addVirtualFileSystem(fonts);
 
   const content = blocks.map((block): Content => {
-    const text = block.runs.map((run) => ({ text: run.text, bold: run.bold || undefined }));
+    const text = block.runs.map((run) => ({
+      text: run.text,
+      bold: run.bold || undefined,
+      ...(run.link && { link: run.link, color: `#${LINK_COLOR}`, decoration: 'underline' as const }),
+    }));
     switch (block.type) {
       case 'name':
         return { text, fontSize: 20, bold: true, margin: [0, 0, 0, 4] };
@@ -47,11 +53,16 @@ async function toPdf(blocks: ResumeBlock[], title: string): Promise<Blob> {
 }
 
 async function toDocx(blocks: ResumeBlock[], title: string): Promise<Blob> {
-  const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const { Document, ExternalHyperlink, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
 
   const children = blocks.map((block) => {
     const runs = (size: number, bold = false) =>
-      block.runs.map((run) => new TextRun({ text: run.text, bold: bold || run.bold, size, color: '000000' }));
+      block.runs.map((run) => {
+        const style = { text: run.text, bold: bold || run.bold, size };
+        return run.link
+          ? new ExternalHyperlink({ link: run.link, children: [new TextRun({ ...style, color: LINK_COLOR, underline: {} })] })
+          : new TextRun({ ...style, color: '000000' });
+      });
     switch (block.type) {
       case 'name':
         return new Paragraph({ heading: HeadingLevel.TITLE, children: runs(40, true), spacing: { after: 80 } });

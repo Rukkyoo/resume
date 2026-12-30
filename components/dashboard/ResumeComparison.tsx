@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { LinkOrText } from '@/components/dashboard/TextWithLinks';
+import { splitLinks, withoutLinkAddresses } from '@/lib/links';
 import { parseResumeMarkdown, ResumeBlock } from '@/lib/resumeMarkdown';
 import { compareTexts, TextRange } from '@/lib/textDiff';
 
@@ -69,7 +71,9 @@ export function ResumePreview({ markdown, ranges = [] }: ResumePreviewProps) {
           <p key={i} className={BLOCK_STYLES[block.type]}>
             {block.runs.map((run, j) => {
               const text = (
-                <MarkedText key={j} text={run.text} offset={offsets[i][j]} ranges={ranges} className={ADDED_CLASS} />
+                <LinkOrText key={j} link={run.link}>
+                  <MarkedText text={run.text} offset={offsets[i][j]} ranges={ranges} className={ADDED_CLASS} />
+                </LinkOrText>
               );
               return run.bold ? <strong key={j}>{text}</strong> : text;
             })}
@@ -78,6 +82,25 @@ export function ResumePreview({ markdown, ranges = [] }: ResumePreviewProps) {
       </div>
     </div>
   );
+}
+
+interface OriginalTextProps {
+  text: string;
+  ranges: TextRange[];
+}
+
+function OriginalText({ text, ranges }: OriginalTextProps) {
+  const parts = splitLinks(text);
+  return parts.map((part, i) => (
+    <LinkOrText key={i} link={part.link}>
+      <MarkedText
+        text={part.text}
+        offset={parts.slice(0, i).reduce((length, previous) => length + previous.text.length, 0)}
+        ranges={ranges}
+        className={REMOVED_CLASS}
+      />
+    </LinkOrText>
+  ));
 }
 
 interface ResumeComparisonProps {
@@ -89,7 +112,7 @@ interface ResumeComparisonProps {
 export function ResumeComparison({ original, tailored }: ResumeComparisonProps) {
   const [showChanges, setShowChanges] = useState(true);
   const changes = useMemo(
-    () => compareTexts(original, layOut(parseResumeMarkdown(tailored)).text),
+    () => compareTexts(withoutLinkAddresses(original), layOut(parseResumeMarkdown(tailored)).text),
     [original, tailored]
   );
 
@@ -116,7 +139,7 @@ export function ResumeComparison({ original, tailored }: ResumeComparisonProps) 
         <div className="min-w-0">
           <h4 className="mb-2 text-xs font-bold text-[#1d3557]">Before</h4>
           <div className={`${COLUMN_CLASS} whitespace-pre-wrap`} data-lenis-prevent tabIndex={0} data-testid="original-resume">
-            <MarkedText text={original} ranges={showChanges ? changes.removed : []} className={REMOVED_CLASS} />
+            <OriginalText text={original} ranges={showChanges ? changes.removed : []} />
           </div>
         </div>
         <div className="min-w-0">

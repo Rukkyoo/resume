@@ -1,7 +1,8 @@
 import { generateFromModels, parseJsonReply } from '@/lib/chat';
+import { removeUnknownLinks } from '@/lib/links';
 
 export interface TailoredResume {
-  // Markdown limited to #, ##, ###, "- " bullets and **bold**.
+  // Markdown limited to #, ##, ###, "- " bullets, **bold** and [text](address) links.
   content: string;
   changes: string[];
 }
@@ -27,6 +28,7 @@ Truthfulness rules, which override everything else:
 - If the job asks for something the original resume does not show, leave it out of the rewrite. Do not imply it.
 - Do not use placeholders such as [X%].
 - Keep every job, qualification, date and contact detail from the original.
+- Keep every link. Copy each [text](address) and web address exactly as written, and never create new ones.
 
 What to improve:
 - Put the most relevant experience and skills first within their sections.
@@ -47,9 +49,10 @@ ${jobDescription}
 
 Return only valid JSON, without code fences, in this structure:
 {
-  "resume": "<the full rewritten resume in markdown: '# ' for the candidate's name, a line of contact details separated by ' | ', '## ' for sections, '### ' for each job or qualification with its dates, and '- ' for bullets. No tables, links or images.>",
+  "resume": "<the full rewritten resume in markdown: '# ' for the candidate's name, a line of contact details separated by ' | ', '## ' for sections, '### ' for each job or qualification with its dates, and '- ' for bullets. No tables or images.>",
   "changes": ["<3 to 6 short sentences, each naming one change and why it helps for this job>"]
 }`;
 
-  return generateFromModels(prompt, parseTailoredResume);
+  const { content, changes } = await generateFromModels(prompt, parseTailoredResume);
+  return { content: removeUnknownLinks(resumeText, content), changes };
 }

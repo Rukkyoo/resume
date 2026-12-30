@@ -22,8 +22,10 @@ import {
 } from 'lucide-react';
 import type { ApplicationDetails } from '@/lib/applications';
 import type { JobKeyword } from '@/lib/keywords';
+import { withoutLinkAddresses } from '@/lib/links';
 import { CoverLetterPanel } from '@/components/dashboard/CoverLetterPanel';
 import { KeywordChecklist } from '@/components/dashboard/KeywordChecklist';
+import { TextWithLinks } from '@/components/dashboard/TextWithLinks';
 import { TailoredResumePanel } from '@/components/dashboard/TailoredResumePanel';
 
 export interface ResumeDetail extends Partial<ApplicationDetails> {
@@ -356,7 +358,7 @@ export function ResumeDetailModal({
                     className="bg-[#f8fdf6] border border-[#1d3557]/20 rounded-lg p-3.5 text-xs font-mono text-[#1d3557] whitespace-pre-wrap leading-relaxed max-h-[220px] overflow-y-auto"
                     data-lenis-prevent
                   >
-                    {resume.resumeContent || 'No extracted CV text available.'}
+                    {resume.resumeContent ? <TextWithLinks text={resume.resumeContent} /> : 'No extracted CV text available.'}
                   </div>
                 </div>
 
@@ -429,8 +431,8 @@ export function ResumeDetailModal({
                   {!!resume.keywords?.length && (
                     <KeywordChecklist
                       keywords={resume.keywords}
-                      resumeText={resume.resumeContent}
-                      tailoredText={resume.tailoredContent}
+                      resumeText={withoutLinkAddresses(resume.resumeContent)}
+                      tailoredText={resume.tailoredContent && withoutLinkAddresses(resume.tailoredContent)}
                     />
                   )}
 

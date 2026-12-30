@@ -41,6 +41,43 @@ label {
   font-size: 12px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chosen {
+  padding: 8px 8px 8px 10px;
+  border: 1px solid #1d3557;
+  border-radius: 8px;
+  background: #f8fdf6;
+}
+
+.chosen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-weight: 400;
+}
+
+.check input {
+  width: auto;
+  accent-color: #e63946;
+}
+
 textarea,
 input {
   width: 100%;
@@ -55,8 +92,12 @@ input {
 textarea {
   flex: 1;
   min-height: 180px;
-  margin-bottom: 16px;
   resize: none;
+}
+
+textarea,
+#link {
+  margin-bottom: 16px;
 }
 
 #status {
@@ -84,6 +125,24 @@ button {
 
 button:hover {
   background: #d32f3c;
+}
+
+button.secondary {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  background: #a8dadc;
+  box-shadow: none;
+  color: #1d3557;
+  font-size: 12px;
+}
+
+button.secondary:hover {
+  background: #96c8ca;
+}
+
+.chosen button.secondary {
+  margin: 0;
 }
 
 button:disabled {

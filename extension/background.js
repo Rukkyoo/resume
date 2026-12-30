@@ -1,9 +1,16 @@
 // How long a submitted job and resume stay available to the site.
 const MAX_AGE_MS = 30 * 60 * 1000;
 
+// Version 1.0 let Chrome open the panel itself, which does not give access to the page's selected text.
 chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
+  .setPanelBehavior({ openPanelOnActionClick: false })
   .catch((error) => console.error('Could not set up the side panel:', error));
+
+chrome.action.onClicked.addListener((tab) => {
+  chrome.sidePanel
+    .open({ windowId: tab.windowId })
+    .catch((error) => console.error('Could not open the side panel:', error));
+});
 
 async function readHandoff() {
   const { handoff } = await chrome.storage.session.get('handoff');
@@ -12,7 +19,7 @@ async function readHandoff() {
     await chrome.storage.session.remove('handoff');
     return null;
   }
-  return { jobDescription: handoff.jobDescription, file: handoff.file };
+  return { jobDescription: handoff.jobDescription, jobUrl: handoff.jobUrl, file: handoff.file };
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

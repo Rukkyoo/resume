@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "ResumeAI",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Send a job description and your résumé to ResumeAI without leaving the job post.",
   "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "storage"],
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
   "action": { "default_title": "Open ResumeAI" },
   "side_panel": { "default_path": "panel.html" },
   "background": { "service_worker": "background.js" },

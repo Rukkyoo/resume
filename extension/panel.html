@@ -11,14 +11,32 @@
       <p class="hint">Add the job and your résumé here, then finish on ResumeAI.</p>
 
       <form id="form" novalidate>
-        <label for="job">Job description</label>
-        <textarea id="job" maxlength="30000" placeholder="Paste the job description here..."></textarea>
+        <div class="row">
+          <label for="job">Job description</label>
+          <button id="use-selection" type="button" class="secondary">Use selected text</button>
+        </div>
+        <textarea
+          id="job"
+          maxlength="30000"
+          placeholder="Select the job description on the page and click the button above, or paste it here..."
+        ></textarea>
+
+        <label for="link">Job link (optional)</label>
+        <input id="link" type="text" inputmode="url" maxlength="2000" placeholder="https://" />
 
         <label for="resume">Résumé</label>
         <input id="resume" type="file" accept=".pdf,.docx,.txt" aria-describedby="resume-hint" />
+        <div id="chosen" class="row chosen" hidden>
+          <span id="chosen-name"></span>
+          <button id="remove" type="button" class="secondary">Remove</button>
+        </div>
         <p id="resume-hint" class="hint">
           PDF, DOCX or TXT up to 5 MB. Leave this empty to use a résumé saved in your account.
         </p>
+        <label class="check">
+          <input id="remember" type="checkbox" />
+          Remember my résumé on this computer
+        </label>
 
         <p id="status" role="status"></p>
         <button id="submit" type="submit">Continue to ResumeAI</button>

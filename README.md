@@ -163,11 +163,13 @@ To install it:
 2. Select **Load unpacked** and choose the `extension` folder.
 3. Pin ResumeAI from the extensions menu, then select its icon on a job post.
 
-It connects to `http://localhost:3000`, so the app must be running. To use a deployed site, change the address under `content_scripts` > `matches` in `extension/manifest.json`, keep the `/*` at the end, and reload the extension.
+It connects to `https://rezzyt.vercel.app`. To use another address, such as `http://localhost:3000` during development, change it under `content_scripts` > `matches` in `extension/manifest.json`, keep the `/*` at the end, and reload the extension. Change it back before you publish.
 
 The extension can read a page only after you select its icon there, and only takes the text you highlighted and the page address. If **Use selected text** does not work after you change pages, select the icon again.
 
 The job and resume are held in browser memory until you start the analysis, for up to 30 minutes. If you tick **Remember my resume on this computer**, the file is kept in the browser's storage until you remove it.
+
+The `chrome-store` folder holds the images and text for the Chrome Web Store, and the steps to package the extension.
 
 ---
 

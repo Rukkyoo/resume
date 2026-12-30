@@ -20,6 +20,7 @@ export const ATS_SCORE_THRESHOLDS = {
 export const ROUTES = {
   home: '/',
   features: '/features',
+  privacy: '/privacy',
   dashboard: '/dashboard',
   signIn: '/sign-in',
   signUp: '/sign-up',

@@ -10,7 +10,7 @@
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
-      "matches": ["http://localhost:3000/*"],
+      "matches": ["https://rezzyt.vercel.app/*"],
       "js": ["site.js"],
       "run_at": "document_start"
     }

@@ -18,6 +18,9 @@ export interface AIAnalysisResult {
   analysis: string;
   recommendations: AIRecommendation[];
   keywords: JobKeyword[];
+  // Empty when the job description does not name them.
+  company: string;
+  jobTitle: string;
   isVerified: boolean;
 }
 
@@ -50,6 +53,10 @@ export async function generateFromModels<T>(prompt: string, parse: (text: string
   throw new Error('The AI service could not complete the analysis. Please try again.');
 }
 
+function readName(value: unknown): string {
+  return typeof value === 'string' && value.trim().length <= 200 ? value.trim() : '';
+}
+
 // Parses the model's reply. Throws instead of inventing a score when the reply is unusable.
 export function parseAnalysis(responseText: string): Omit<AIAnalysisResult, 'isVerified'> {
   const json = parseJsonReply(responseText);
@@ -65,6 +72,8 @@ export function parseAnalysis(responseText: string): Omit<AIAnalysisResult, 'isV
     score: Math.round(Math.min(100, Math.max(0, score))),
     analysis: json.analysis,
     keywords: parseKeywords(json.keywords),
+    company: readName(json.company),
+    jobTitle: readName(json.jobTitle),
     recommendations: recommendations.map((rec, index) => ({
       id: String(index + 1),
       category: String(rec.category || 'General'),
@@ -102,8 +111,11 @@ Respond in strictly valid JSON format with this structure:
   ],
   "keywords": [
     { "term": "<term as written in the job description>", "aliases": ["<other common spelling or abbreviation>"] }
-  ]
+  ],
+  "company": "<name of the hiring company>",
+  "jobTitle": "<title of the job>"
 }
+For "company" and "jobTitle", copy the wording from the job description. Use "" if it is not stated; never guess.
 For "keywords", list up to 20 of the most important skills, tools, methods and named qualifications an employer would search for.
 Leave out job titles, years of experience, team sizes and whole phrases about duties, because a word search cannot check them.
 Copy each term exactly from the job description, 1 to 4 words each, whether or not the CV has it. Skip generic words such as "team" or "motivated".
@@ -117,7 +129,7 @@ Only credit skills and experience that appear in the CV text.
 When writing in English, always spell the word "résumé" with its accents.
 Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
 
-  const { score, analysis, recommendations, keywords } = await generateFromModels(systemPrompt, parseAnalysis);
+  const { score, analysis, recommendations, keywords, company, jobTitle } = await generateFromModels(systemPrompt, parseAnalysis);
 
   if (isUserLoggedIn) {
     return {
@@ -126,6 +138,8 @@ Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
       recommendations,
       // Drop any term the AI made up instead of copying from the job description.
       keywords: keywords.filter((keyword) => hasKeyword(jobDescription, keyword)),
+      company: jobDescription.toLowerCase().includes(company.toLowerCase()) ? company : '',
+      jobTitle,
       isVerified: true,
     };
   } else {
@@ -135,6 +149,8 @@ Do not add markdown code blocks like \`\`\`json. Return pure JSON text.`;
       analysis: analysis.length > 220 ? analysis.slice(0, 220) + "..." : analysis,
       recommendations: recommendations.slice(0, 1),
       keywords: [],
+      company: '',
+      jobTitle: '',
       isVerified: false,
     };
   }

@@ -1,5 +1,7 @@
 export interface ExtensionHandoff {
   jobDescription: string;
+  // Address of the job post, or empty.
+  jobUrl: string;
   file: File | null;
 }
 
@@ -23,8 +25,9 @@ export function requestExtensionHandoff(onReceive: (handoff: ExtensionHandoff) =
   const handleMessage = (event: MessageEvent) => {
     if (event.source !== window || event.data?.source !== 'resumeai-extension') return;
     window.removeEventListener('message', handleMessage);
-    const { jobDescription, file } = event.data;
-    if (typeof jobDescription === 'string') onReceive({ jobDescription, file: toFile(file) });
+    const { jobDescription, jobUrl, file } = event.data;
+    if (typeof jobDescription !== 'string') return;
+    onReceive({ jobDescription, jobUrl: typeof jobUrl === 'string' ? jobUrl : '', file: toFile(file) });
   };
   window.addEventListener('message', handleMessage);
   send('request');

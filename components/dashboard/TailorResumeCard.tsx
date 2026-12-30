@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { CgNotes } from 'react-icons/cg';
 import { FileText, X, Sparkles, Loader2, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isWebAddress } from '@/lib/applications';
 import { clearExtensionHandoff, ExtensionHandoff, requestExtensionHandoff } from '@/lib/extensionHandoff';
 import { extractCVText } from '@/lib/extractCVText';
 import { Card } from '@/components/lightswind/card';
@@ -60,6 +61,7 @@ export function TailorResumeCard({
   // A stored resume picked instead of a file.
   const [savedResume, setSavedResume] = useState<ResumeDetail | null>(initialSavedResume);
   const [cvText, setCvText] = useState(initialSavedResume?.resumeContent ?? '');
+  const [jobUrl, setJobUrl] = useState('');
   const [isReadingFile, setIsReadingFile] = useState(false);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -145,9 +147,10 @@ export function TailorResumeCard({
     setCvText(resume.resumeContent);
   };
 
-  const fillFromExtension = useEffectEvent(({ jobDescription, file }: ExtensionHandoff) => {
-    form.setValue('jobDescription', jobDescription);
-    if (file) handleFileSelect(file);
+  const fillFromExtension = useEffectEvent((handoff: ExtensionHandoff) => {
+    form.setValue('jobDescription', handoff.jobDescription);
+    setJobUrl(handoff.jobUrl);
+    if (handoff.file) handleFileSelect(handoff.file);
   });
 
   const startsWithSavedResume = initialSavedResume !== null;
@@ -192,6 +195,7 @@ export function TailorResumeCard({
     closeModal();
     selectSavedResume(resume);
     form.setValue('jobDescription', '');
+    setJobUrl('');
   };
 
   const handleDelete = onDelete && (async (id: string) => {
@@ -208,6 +212,10 @@ export function TailorResumeCard({
       setFormError('Please paste the job description.');
       return;
     }
+    if (jobUrl.trim() && !isWebAddress(jobUrl.trim())) {
+      setFormError('The job link must start with http:// or https://');
+      return;
+    }
     setFormError('');
     setIsSubmitting(true);
     clearExtensionHandoff();
@@ -220,6 +228,7 @@ export function TailorResumeCard({
       fileName: selectedFile?.name ?? savedResume?.fileName ?? '',
       resumeContent: cvText,
       jobDescription: data.jobDescription,
+      jobUrl: jobUrl.trim(),
       aiRecommendations: [],
       aiAnalysis: '',
       isVerified: !!session,
@@ -249,6 +258,8 @@ export function TailorResumeCard({
         aiRecommendations: aiResult.recommendations || [],
         aiAnalysis: aiResult.analysis || '',
         keywords: aiResult.keywords || [],
+        company: aiResult.company || '',
+        jobTitle: aiResult.jobTitle || '',
         isVerified: aiResult.isVerified ?? !!session,
         isLoading: false,
       };
@@ -434,6 +445,24 @@ export function TailorResumeCard({
               </FormItem>
             )}
           />
+
+          {/* Job link, kept for the application tracker */}
+          {onTailorSuccess && (
+            <div className="space-y-1.5 text-left">
+              <label htmlFor="job-link" className="text-sm block text-[#1d3557] font-bold tracking-wider">
+                Job link (optional)
+              </label>
+              <input
+                id="job-link"
+                inputMode="url"
+                placeholder="https://"
+                maxLength={2000}
+                value={jobUrl}
+                onChange={(e) => setJobUrl(e.target.value)}
+                className="w-full rounded-lg border border-[#1d3557] bg-[#f8fdf6] px-3 py-2.5 text-sm text-[#1d3557] outline-none focus:border-[#e63946] placeholder:text-[#457b9d]"
+              />
+            </div>
+          )}
 
           {formError && (
             <p role="alert" className="text-sm font-semibold text-[#e63946] text-left">

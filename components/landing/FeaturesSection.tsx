@@ -1,11 +1,11 @@
 import {
+  Briefcase,
   Download,
   FileStack,
   GitCompare,
   ListChecks,
   Lock,
   Mail,
-  Pencil,
   Sparkles,
   Target,
   Wand2,
@@ -40,16 +40,9 @@ const features = [
   },
   {
     icon: GitCompare,
-    title: 'Before and After',
+    title: 'Compare and Edit',
     description:
-      'Compare both versions side by side, with removed and new wording highlighted.',
-    needsAccount: true,
-  },
-  {
-    icon: Pencil,
-    title: 'Built-in Editor',
-    description:
-      'Change the wording of your tailored résumé with a live preview, then save it.',
+      'See removed and new wording highlighted side by side, then edit with a live preview.',
     needsAccount: true,
   },
   {
@@ -71,6 +64,13 @@ const features = [
     title: 'Saved Résumés',
     description:
       'Come back to earlier results, or tailor a saved résumé to another job without uploading it again.',
+    needsAccount: true,
+  },
+  {
+    icon: Briefcase,
+    title: 'Application Tracker',
+    description:
+      'Keep the status, job link, date applied and notes for every job in one place.',
     needsAccount: true,
   },
 ];

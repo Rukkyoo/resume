@@ -1,3 +1,4 @@
+import { parseApplicationDetails } from '@/lib/applications';
 import { parseKeywords } from '@/lib/keywords';
 import type { ResumeDocument, ResumeRecommendation } from '@/models/Resume';
 
@@ -7,7 +8,7 @@ export const MAX_AI_TEXT_LENGTH = 30_000;
 
 type NewResume = Pick<
   ResumeDocument,
-  'title' | 'fileName' | 'originalContent' | 'jobDescription' | 'atsScore' | 'analysis' | 'recommendations' | 'keywords'
+  'title' | 'fileName' | 'originalContent' | 'jobDescription' | 'atsScore' | 'analysis' | 'recommendations' | 'keywords' | 'company' | 'jobTitle' | 'jobUrl'
 >;
 
 const RECOMMENDATION_TYPES = ['strength', 'improvement', 'keyword'];
@@ -48,8 +49,13 @@ export function parseNewResume(body: unknown): { data: NewResume } | { error: st
     return { error: 'Invalid recommendations' };
   }
 
+  const { company, jobTitle, jobUrl } = body as Record<string, unknown>;
+  const job = parseApplicationDetails({ company, jobTitle, jobUrl });
+  if ('error' in job) return job;
+
   return {
     data: {
+      ...job.data,
       title: title.trim(),
       fileName: fileName as string,
       originalContent: resumeContent as string,

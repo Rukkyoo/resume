@@ -87,6 +87,7 @@ The application follows a decoupled Next.js App Router architecture, leveraging 
 | Before and after view that highlights removed and new wording | No | Yes |
 | Reuse a saved resume for another job without uploading it again | No | Yes |
 | Cover letter that can be edited and saved | No | Yes |
+| Application tracker: status, job link, date applied and notes for each job | No | Yes |
 | PDF and DOCX downloads | No | Yes |
 | Saved history: reopen, edit the job description, delete | No | Yes |
 | AI requests per day (default) | 3 | 10 |
@@ -173,11 +174,12 @@ The extension cannot read the pages you visit. The job and resume are held in br
 | --- | --- | --- |
 | `/api/chat` | POST | Analyze a resume against a job description |
 | `/api/resumes` | GET, POST | List or save the user's analyses |
-| `/api/resumes/[id]` | PATCH, DELETE | Edit the job description, tailored resume or cover letter, or delete the record |
+| `/api/resumes/[id]` | PATCH, DELETE | Edit the job description, tailored resume, cover letter or job details, or delete the record |
+| `/api/applications` | POST | Add a job to the tracker without a resume |
 | `/api/resumes/[id]/rewrite` | POST | Generate the tailored resume |
 | `/api/resumes/[id]/cover-letter` | POST | Generate the cover letter |
 
-All `/api/resumes` routes require sign-in.
+The `/api/resumes` and `/api/applications` routes require sign-in.
 
 ---
 

@@ -1,5 +1,6 @@
 import { getDatabase } from '@/lib/mongodb';
 import { ResumeDocument } from '@/models/Resume';
+import type { ApplicationDetails } from '@/lib/applications';
 import { ObjectId } from 'mongodb';
 import type { ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
 
@@ -32,7 +33,7 @@ export async function createResume(resumeData: Omit<ResumeDocument, '_id' | 'cre
 }
 
 export type ResumeUpdate = Partial<
-  Pick<ResumeDocument, 'jobDescription' | 'tailoredContent' | 'tailoredChanges' | 'coverLetter' | 'status'>
+  Pick<ResumeDocument, 'jobDescription' | 'tailoredContent' | 'tailoredChanges' | 'coverLetter' | 'status' | keyof ApplicationDetails>
 >;
 
 // Returns the updated record, or null if the user has no such resume.
@@ -66,6 +67,12 @@ export function toResumeDetail(doc: ResumeDocument): ResumeDetail {
     tailoredChanges: doc.tailoredChanges,
     coverLetter: doc.coverLetter,
     keywords: doc.keywords,
+    company: doc.company,
+    jobTitle: doc.jobTitle,
+    jobUrl: doc.jobUrl,
+    applicationStatus: doc.applicationStatus ?? 'saved',
+    appliedOn: doc.appliedOn,
+    notes: doc.notes,
     isVerified: true,
     isSaved: true,
   };

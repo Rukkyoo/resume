@@ -20,12 +20,13 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import type { ApplicationDetails } from '@/lib/applications';
 import type { JobKeyword } from '@/lib/keywords';
 import { CoverLetterPanel } from '@/components/dashboard/CoverLetterPanel';
 import { KeywordChecklist } from '@/components/dashboard/KeywordChecklist';
 import { TailoredResumePanel } from '@/components/dashboard/TailoredResumePanel';
 
-export interface ResumeDetail {
+export interface ResumeDetail extends Partial<ApplicationDetails> {
   id: string;
   title: string;
   date: string;
@@ -596,7 +597,7 @@ export function ResumeDetailModal({
                       <span role="alert">
                         {deleteState === 'error'
                           ? 'It could not be deleted. Try again?'
-                          : 'Delete this résumé and its analysis permanently?'}
+                          : 'Delete this résumé, its analysis and its job in Applications permanently?'}
                       </span>
                       <button
                         onClick={handleDelete}

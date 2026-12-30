@@ -13,7 +13,7 @@ const faqs = [
   },
   {
     q: 'Do I need an account?',
-    a: 'Not for the match score and a preview of the suggestions. A free account adds the full suggestions, keyword checklist, tailored résumé, cover letter, downloads and saved résumés. AI requests are limited each day, and the limit is higher when you are signed in.',
+    a: 'Not for the match score and a preview of the suggestions. A free account adds the full suggestions, keyword checklist, tailored résumé, cover letter, downloads, saved résumés and application tracker. AI requests are limited each day, and the limit is higher when you are signed in.',
   },
   {
     q: 'Can I change what the AI writes?',

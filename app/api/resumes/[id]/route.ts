@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions, getSessionUserId } from '@/lib/auth';
+import { parseApplicationDetails } from '@/lib/applications';
 import { deleteResume, ResumeUpdate, updateResume } from '@/lib/db/resumes';
 import { MAX_AI_TEXT_LENGTH } from '@/lib/resumePayload';
 
@@ -18,7 +19,11 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json().catch(() => null);
-    const update: ResumeUpdate = {};
+    const details = parseApplicationDetails(body);
+    if ('error' in details) {
+      return NextResponse.json({ error: details.error }, { status: 400 });
+    }
+    const update: ResumeUpdate = details.data;
     for (const field of ['jobDescription', 'tailoredContent', 'coverLetter'] as const) {
       const value = body?.[field];
       if (value === undefined) continue;

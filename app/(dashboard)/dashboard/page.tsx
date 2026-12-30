@@ -11,14 +11,17 @@ import {
   Loader2,
   ChevronRight,
   BarChart3,
+  Briefcase,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/constants';
 import { ResumeDetailModal, ResumeDetail } from '@/components/dashboard/ResumeDetailModal';
+import { ApplicationsPanel } from '@/components/dashboard/ApplicationsPanel';
+import type { ApplicationDetails } from '@/lib/applications';
 import { TailorResumeCard } from '@/components/dashboard/TailorResumeCard';
 
-// Calls the resumes API and returns its `data`, or throws with the server's message.
-async function resumesApi<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/resumes${path}`, {
+// Calls the API and returns its `data`, or throws with the server's message.
+async function callApi<T>(url: string, method: string, body?: unknown): Promise<T> {
+  const response = await fetch(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -30,12 +33,17 @@ async function resumesApi<T>(path = '', method = 'GET', body?: unknown): Promise
   return json.data as T;
 }
 
+function resumesApi<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
+  return callApi<T>(`/api/resumes${path}`, method, body);
+}
+
 // The API sends ISO dates; show them in the user's own format.
 function withLocalDate(resume: ResumeDetail): ResumeDetail {
   return { ...resume, date: new Date(resume.date).toLocaleDateString() };
 }
 
-type Tab = 'resumes' | 'tailor';
+const TABS = ['resumes', 'tailor', 'applications'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function DashboardPage() {
   return (
@@ -50,10 +58,11 @@ function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>(
-    searchParams.get('tab') === 'tailor' ? 'tailor' : 'resumes'
+    TABS.find((tab) => tab === searchParams.get('tab')) ?? 'resumes'
   );
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [resumes, setResumes] = useState<ResumeDetail[]>([]);
+  // Everything the user saved: analyses, and jobs added without a resume.
+  const [records, setRecords] = useState<ResumeDetail[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedResumeId, setSelectedResumeId] = useState<string | null>(null);
@@ -68,7 +77,7 @@ function Dashboard() {
         if (cancelled) return;
         const savedIds = new Set(saved.map((r) => r.id));
         // Keep anything created while the list was still loading.
-        setResumes((prev) => [
+        setRecords((prev) => [
           ...prev.filter((r) => !savedIds.has(r.id)),
           ...saved.map(withLocalDate),
         ]);
@@ -104,31 +113,41 @@ function Dashboard() {
 
   const handleTailorSuccess = async (detail: ResumeDetail) => {
     const saved = withLocalDate(await resumesApi<ResumeDetail>('', 'POST', detail));
-    setResumes((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
+    setRecords((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
     return saved;
   };
 
   const handleSaveJobDescription = async (resumeId: string, updatedJd: string) => {
     await resumesApi(`/${resumeId}`, 'PATCH', { jobDescription: updatedJd });
-    setResumes((prev) =>
+    setRecords((prev) =>
       prev.map((r) => (r.id === resumeId ? { ...r, jobDescription: updatedJd } : r))
     );
   };
 
   const generate = async (resumeId: string, document: 'rewrite' | 'cover-letter') => {
     const updated = withLocalDate(await resumesApi<ResumeDetail>(`/${resumeId}/${document}`, 'POST'));
-    setResumes((prev) => prev.map((r) => (r.id === resumeId ? updated : r)));
+    setRecords((prev) => prev.map((r) => (r.id === resumeId ? updated : r)));
     return updated;
   };
 
   const handleSaveCoverLetter = async (resumeId: string, coverLetter: string) => {
     await resumesApi(`/${resumeId}`, 'PATCH', { coverLetter });
-    setResumes((prev) => prev.map((r) => (r.id === resumeId ? { ...r, coverLetter } : r)));
+    setRecords((prev) => prev.map((r) => (r.id === resumeId ? { ...r, coverLetter } : r)));
   };
 
   const handleSaveTailored = async (resumeId: string, tailoredContent: string) => {
     await resumesApi(`/${resumeId}`, 'PATCH', { tailoredContent });
-    setResumes((prev) => prev.map((r) => (r.id === resumeId ? { ...r, tailoredContent } : r)));
+    setRecords((prev) => prev.map((r) => (r.id === resumeId ? { ...r, tailoredContent } : r)));
+  };
+
+  const handleAddApplication = async (details: ApplicationDetails) => {
+    const added = withLocalDate(await callApi<ResumeDetail>('/api/applications', 'POST', details));
+    setRecords((prev) => [added, ...prev]);
+  };
+
+  const handleUpdateApplication = async (id: string, details: Partial<ApplicationDetails>) => {
+    const saved = await resumesApi<Partial<ResumeDetail>>(`/${id}`, 'PATCH', details);
+    setRecords((prev) => prev.map((r) => (r.id === id ? { ...r, ...saved } : r)));
   };
 
   const handleReuse = (resume: ResumeDetail) => {
@@ -140,12 +159,40 @@ function Dashboard() {
   const handleDelete = async (resumeId: string) => {
     await resumesApi(`/${resumeId}`, 'DELETE');
     setSelectedResumeId((selected) => (selected === resumeId ? null : selected));
-    setResumes((prev) => prev.filter((r) => r.id !== resumeId));
+    setRecords((prev) => prev.filter((r) => r.id !== resumeId));
   };
 
   const firstName = session?.user?.name?.split(' ')[0] ?? 'there';
+  const resumes = records.filter((r) => r.resumeContent);
   const resumeCount = resumes.length;
   const selectedResume = resumes.find((r) => r.id === selectedResumeId) ?? null;
+
+  const loadStatus = (
+    <>
+      {loadState === 'loading' && (
+        <div className="flex justify-center p-10" role="status" aria-label="Loading your résumés">
+          <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--color-primary)' }} />
+        </div>
+      )}
+
+      {loadState === 'error' && (
+        <div className="card-surface p-10 text-center" role="alert">
+          <p className="font-semibold" style={{ color: 'var(--color-on-surface)' }}>
+            We couldn&apos;t load your résumés
+          </p>
+          <button
+            onClick={() => {
+              setLoadState('loading');
+              setLoadAttempt((n) => n + 1);
+            }}
+            className="btn btn-primary text-sm mt-4"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+    </>
+  );
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     {
@@ -157,6 +204,11 @@ function Dashboard() {
       key: 'tailor',
       label: 'Tailor Résumé',
       icon: <Sparkles className="w-4 h-4" />,
+    },
+    {
+      key: 'applications',
+      label: 'Applications',
+      icon: <Briefcase className="w-4 h-4" />,
     },
   ];
 
@@ -223,7 +275,7 @@ function Dashboard() {
               setReusedResume(null);
               setActiveTab(tab.key);
             }}
-            className="relative flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+            className="relative flex-1 flex items-center justify-center gap-2 py-3 px-1 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
             style={{
               color:
                 activeTab === tab.key
@@ -244,7 +296,7 @@ function Dashboard() {
               />
             )}
             <span className="relative z-10 flex items-center gap-2">
-              {tab.icon}
+              <span className="hidden sm:inline">{tab.icon}</span>
               {tab.label}
             </span>
           </button>
@@ -323,7 +375,9 @@ function Dashboard() {
                       </p>
                       {resume.jobDescription.trim() && (
                         <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
-                          Job: {resume.jobDescription.trim().split('\n')[0]}
+                          Job:{' '}
+                          {[resume.jobTitle, resume.company].filter(Boolean).join(', ') ||
+                            resume.jobDescription.trim().split('\n')[0]}
                         </p>
                       )}
                     </div>
@@ -338,28 +392,7 @@ function Dashboard() {
               ))}
             </div>
 
-            {loadState === 'loading' && (
-              <div className="flex justify-center p-10" role="status" aria-label="Loading your résumés">
-                <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--color-primary)' }} />
-              </div>
-            )}
-
-            {loadState === 'error' && (
-              <div className="card-surface p-10 text-center" role="alert">
-                <p className="font-semibold" style={{ color: 'var(--color-on-surface)' }}>
-                  We couldn&apos;t load your résumés
-                </p>
-                <button
-                  onClick={() => {
-                    setLoadState('loading');
-                    setLoadAttempt((n) => n + 1);
-                  }}
-                  className="btn btn-primary text-sm mt-4"
-                >
-                  Try again
-                </button>
-              </div>
-            )}
+            {loadStatus}
 
             {loadState === 'ready' && resumeCount === 0 && (
               <div className="card-surface p-10 text-center">
@@ -380,6 +413,28 @@ function Dashboard() {
                   Switch to the &quot;Tailor Résumé&quot; tab to create your first one.
                 </p>
               </div>
+            )}
+          </motion.div>
+        )}
+
+        {activeTab === 'applications' && (
+          <motion.div
+            key="applications"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+          >
+            {loadState === 'ready' ? (
+              <ApplicationsPanel
+                records={records}
+                onAdd={handleAddApplication}
+                onUpdate={handleUpdateApplication}
+                onDelete={handleDelete}
+                onOpenResume={setSelectedResumeId}
+              />
+            ) : (
+              loadStatus
             )}
           </motion.div>
         )}

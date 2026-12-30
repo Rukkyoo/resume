@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb';
+import type { ApplicationDetails } from '@/lib/applications';
 import type { JobKeyword } from '@/lib/keywords';
 
 export interface ResumeRecommendation {
@@ -8,7 +9,7 @@ export interface ResumeRecommendation {
   type: 'strength' | 'improvement' | 'keyword';
 }
 
-export interface ResumeDocument {
+export interface ResumeDocument extends Partial<ApplicationDetails> {
   _id?: ObjectId;
   userId: string;
   title: string;
@@ -24,6 +25,7 @@ export interface ResumeDocument {
   analysis?: string;
   recommendations?: ResumeRecommendation[];
   skills?: string[];
+  // How far the resume has got; the job's own progress is `applicationStatus`.
   status: 'draft' | 'analyzed' | 'tailored';
   createdAt: Date;
   updatedAt: Date;
